@@ -33,7 +33,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from .venues import CORE_KEYS, EXTRA_KEYS, VENUES_BY_KEY
+from .venues import CORE_KEYS, EXTRA_KEYS, VENUES_BY_KEY, proceedings_doi_allowed
 from .volumes import companion_volume
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -112,6 +112,8 @@ def main() -> None:
     keep_ids = []
     for wid, w in works.items():
         kind = non_paper_kind(w.get("title"))
+        if not proceedings_doi_allowed(w["venue_key"], w.get("doi")):
+            kind = f"off-venue DOI ({w['venue_key']})"
         if not kind:
             vol = companion_volume(w.get("doi"))
             if vol:

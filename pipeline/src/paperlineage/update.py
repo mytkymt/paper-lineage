@@ -95,8 +95,11 @@ def main(argv: list[str]) -> None:
     today = datetime.datetime.now(datetime.timezone.utc).date()   # 実行環境に依らず UTC
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
 
-    run("paperlineage.fetch_corpus", "--refresh", *[v.key for v in [*VENUES, *EXTRA_VENUES]])
+    if "--cached-corpus" not in argv:
+        run("paperlineage.fetch_corpus", "--refresh", *[v.key for v in [*VENUES, *EXTRA_VENUES]])
     counts = corpus_counts()
+    if missing := [key for key, count in counts.items() if not count]:
+        raise RuntimeError(f"Empty or missing venue corpus: {', '.join(missing)}")
     prev_counts = state.get("counts") or {}
     grew = {k: counts[k] - prev_counts.get(k, 0) for k in counts if counts[k] != prev_counts.get(k, 0)}
     new_total = sum(max(0, d) for d in grew.values()) if prev_counts else 0

@@ -24,12 +24,16 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from .venues import proceedings_doi_allowed
+
 ROOT = Path(__file__).resolve().parents[3]
 _EXT = os.environ.get("PL_DATASET") == "ext"
 REL = "data/viz-ext/meta.json" if _EXT else "data/viz/meta.json"
 
 
-def _prefix(doi: str | None) -> str:
+def _prefix(venue: str, doi: str | None) -> str:
+    if venue == "hri" and proceedings_doi_allowed(venue, doi):
+        return "HRI proceedings"
     return (doi or "").split("/")[0]
 
 
@@ -56,6 +60,10 @@ def check(new: dict, prev: dict | None) -> list[str]:
     dup = [k for k, v in Counter(names).items() if v > 1]
     if dup:
         bad.append(f"名前の重複: {dup[:5]}")
+    off_venue = Counter(nd["v"] for nd in new["nodes"]
+                        if not proceedings_doi_allowed(nd["v"], nd.get("d")))
+    if off_venue:
+        bad.append(f"Off-venue DOIs: {dict(off_venue)}")
     if prev is None:
         return bad
 
@@ -74,7 +82,9 @@ def check(new: dict, prev: dict | None) -> list[str]:
     if iso(new) > iso(prev) + 0.05:
         bad.append(f"帯に属さない論文の割合が跳ねた: {iso(prev):.1%} → {iso(new):.1%}")
 
-    v_prev = Counter(nd.get("v") for nd in prev["nodes"])
+    # Compare venue retention against records eligible under today's policy.
+    v_prev = Counter(nd["v"] for nd in prev["nodes"]
+                     if proceedings_doi_allowed(nd["v"], nd.get("d")))
     v_new = Counter(nd.get("v") for nd in new["nodes"])
     for v, c in v_prev.items():
         if c >= 200 and v_new.get(v, 0) < c * 0.95:
@@ -85,13 +95,13 @@ def check(new: dict, prev: dict | None) -> list[str]:
     home: dict[str, str] = {}
     by_v: dict[str, Counter] = {}
     for nd in prev["nodes"]:
-        by_v.setdefault(nd.get("v"), Counter())[_prefix(nd.get("d"))] += 1
+        by_v.setdefault(nd.get("v"), Counter())[_prefix(nd["v"], nd.get("d"))] += 1
     for v, c in by_v.items():
         home[v] = c.most_common(1)[0][0]
     fresh: dict[str, list[str]] = {}
     for nd in new["nodes"]:
         if nd.get("d") not in seen:
-            fresh.setdefault(nd.get("v"), []).append(_prefix(nd.get("d")))
+            fresh.setdefault(nd.get("v"), []).append(_prefix(nd["v"], nd.get("d")))
     for v, prefixes in fresh.items():
         if len(prefixes) >= 30 and v in home:
             share = sum(1 for p in prefixes if p == home[v]) / len(prefixes)

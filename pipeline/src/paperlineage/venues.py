@@ -50,6 +50,21 @@ class Venue:
         return self.s2_name.replace(",", "")
 
 
+# DOI families for proceedings whose S2 clusters also contain repository
+# deposits, unrelated journals or books. Apply at graph construction so that
+# records already held in the OpenAlex cache follow the same rule.
+PROCEEDINGS_DOIS = {
+    "chi": ("10.1145/",),
+    "group": ("10.1145/",),
+    "hri": ("10.1145/", "10.1109/hri", "10.5555/"),
+}
+
+
+def proceedings_doi_allowed(venue: str, doi: str | None) -> bool:
+    prefixes = PROCEEDINGS_DOIS.get(venue)
+    return prefixes is None or (doi or "").lower().startswith(prefixes)
+
+
 VENUES: list[Venue] = [
     Venue("chi", "International Conference on Human Factors in Computing Systems", "CHI", 15435, month=5),
     Venue("pacmhci", "Proc. ACM Hum. Comput. Interact.", "PACM HCI", 3699, month=11.5),

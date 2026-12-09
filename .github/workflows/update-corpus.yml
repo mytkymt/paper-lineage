@@ -14,6 +14,10 @@ on:
         description: "Rebuild even if few papers are new"
         type: boolean
         default: false
+      corpus_cache_run:
+        description: "Reuse the corpus fetched by this run ID (leave empty to refresh)"
+        type: string
+        required: false
 
 permissions:
   contents: write
@@ -42,8 +46,9 @@ jobs:
             data/openalex
             data/acm_volumes.json
             data/graph/author_orcid_oa.jsonl
-          key: corpus-data-${{ github.run_id }}
-          restore-keys: corpus-data-
+          key: corpus-data-${{ inputs.corpus_cache_run || github.run_id }}
+          restore-keys: ${{ !inputs.corpus_cache_run && 'corpus-data-' || '' }}
+          fail-on-cache-miss: ${{ inputs.corpus_cache_run != '' }}
 
       - name: Update
         id: update
@@ -51,7 +56,7 @@ jobs:
         env:
           S2_API_KEY: ${{ secrets.S2_API_KEY }}
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
-        run: uv run python -m paperlineage.update ${{ inputs.force && '--force' || '' }}
+        run: uv run python -m paperlineage.update ${{ inputs.force && '--force' || '' }} ${{ inputs.corpus_cache_run && '--cached-corpus' || '' }}
 
       - name: Save fetched data
         if: always()
