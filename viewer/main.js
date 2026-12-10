@@ -3096,7 +3096,12 @@ async function main() {
 
   layoutChrome();
   renderCrumbs();
+  const pendingSearch = searchEl.value.trim();
   applyUrlState();
+  if (pendingSearch) {
+    searchEl.value = pendingSearch;
+    runSearch(pendingSearch);
+  }
   render();
 }
 
