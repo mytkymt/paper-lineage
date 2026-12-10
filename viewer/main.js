@@ -18,44 +18,44 @@ const EXT_MODE = _venuesParam !== 'core';
 const DATA = EXT_MODE ? '/data/viz-ext/' : '/data/viz/';
 
 const VENUE_COLORS = {
-  chi:       [0.42, 0.68, 1.00],
-  pacmhci:   [0.55, 0.55, 0.98],
-  uist:      [1.00, 0.62, 0.29],
-  dis:       [0.36, 0.86, 0.68],
-  iui:       [0.85, 0.72, 0.32],
-  cscw:      [0.62, 0.78, 0.45],
-  tei:       [0.90, 0.52, 0.92],
-  imwut:     [0.40, 0.82, 0.92],
-  ubicomp:   [0.32, 0.62, 0.72],
-  chiplay:   [0.95, 0.80, 0.45],
-  mobilehci: [0.70, 0.60, 0.85],
-  tochi:     [0.75, 0.75, 0.80],
-  hri:       [0.85, 0.45, 0.40],
+  chi:       [0.27, 0.44, 0.65],
+  pacmhci:   [0.36, 0.36, 0.64],
+  uist:      [0.65, 0.40, 0.19],
+  dis:       [0.23, 0.56, 0.44],
+  iui:       [0.55, 0.47, 0.21],
+  cscw:      [0.40, 0.51, 0.29],
+  tei:       [0.59, 0.34, 0.60],
+  imwut:     [0.26, 0.53, 0.60],
+  ubicomp:   [0.21, 0.40, 0.47],
+  chiplay:   [0.62, 0.52, 0.29],
+  mobilehci: [0.45, 0.39, 0.55],
+  tochi:     [0.49, 0.49, 0.52],
+  hri:       [0.55, 0.29, 0.26],
   // 2026-09-26 に加えた SIGCHI 主催・共催の会議
-  idc:       [0.98, 0.70, 0.55],
-  cc:        [0.80, 0.90, 0.40],
-  autoui:    [0.60, 0.85, 0.85],
-  etra:      [0.95, 0.55, 0.55],
-  vrst:      [0.45, 0.55, 0.85],
-  iss:       [0.90, 0.85, 0.60],
-  eics:      [0.70, 0.70, 0.50],
-  group:     [0.55, 0.85, 0.55],
-  icmi:      [0.85, 0.60, 0.75],
-  umap:      [0.65, 0.50, 0.60],
-  recsys:    [0.50, 0.70, 0.60],
-  imx:       [0.95, 0.65, 0.85],
-  iswc:      [0.60, 0.75, 0.95],
-  compass:   [0.75, 0.85, 0.70],
-  cui:       [0.95, 0.85, 0.75],
-  scf:       [0.80, 0.55, 0.45],
+  idc:       [0.64, 0.45, 0.36],
+  cc:        [0.52, 0.59, 0.26],
+  autoui:    [0.39, 0.55, 0.55],
+  etra:      [0.62, 0.36, 0.36],
+  vrst:      [0.29, 0.36, 0.55],
+  iss:       [0.59, 0.55, 0.39],
+  eics:      [0.45, 0.45, 0.33],
+  group:     [0.36, 0.55, 0.36],
+  icmi:      [0.55, 0.39, 0.49],
+  umap:      [0.42, 0.33, 0.39],
+  recsys:    [0.33, 0.45, 0.39],
+  imx:       [0.62, 0.42, 0.55],
+  iswc:      [0.39, 0.49, 0.62],
+  compass:   [0.49, 0.55, 0.45],
+  cui:       [0.62, 0.55, 0.49],
+  scf:       [0.52, 0.36, 0.29],
   // 拡張 venue(引用結合フィルタで部分収録 — 凡例に linked と明示する)
-  assets:    [0.98, 0.45, 0.60],
-  ieeevr:    [0.30, 0.45, 0.95],
-  ismar:     [0.35, 0.90, 0.45],
-  siggraph:  [0.95, 0.35, 0.75],
-  tog:       [0.75, 0.40, 0.95],
-  ijhcs:     [0.55, 0.72, 0.72],
-  toh:       [0.95, 0.75, 0.70],
+  assets:    [0.64, 0.29, 0.39],
+  ieeevr:    [0.20, 0.29, 0.62],
+  ismar:     [0.23, 0.59, 0.29],
+  siggraph:  [0.62, 0.23, 0.49],
+  tog:       [0.49, 0.26, 0.62],
+  ijhcs:     [0.36, 0.47, 0.47],
+  toh:       [0.62, 0.49, 0.45],
 };
 // 部分収録の venue(拡張データセットのみ)。凡例で「(linked)」を付ける。
 const LINKED_VENUES = new Set(['assets', 'ieeevr', 'ismar', 'siggraph', 'tog', 'ijhcs', 'toh']);
@@ -104,11 +104,11 @@ const VIEW = `
 `;
 
 const LINEAGE_COLORS = `
-  const vec3 C_UP    = vec3(0.31, 0.82, 0.76);   // 遡る系譜(過去側)
-  const vec3 C_DOWN  = vec3(1.00, 0.60, 0.32);   // その後の系譜(未来側)
-  const vec3 C_SELF  = vec3(1.00, 1.00, 1.00);
-  const vec3 C_MATCH = vec3(1.00, 0.90, 0.35);   // 検索ヒット
-  const vec3 C_FIELD = vec3(1.00, 1.00, 1.00);   // 分野の所属(検索と混ざらないよう別色)
+  const vec3 C_UP    = vec3(0.0, 0.412, 0.369);   // 遡る系譜(過去側)
+  const vec3 C_DOWN  = vec3(0.620, 0.259, 0.039);   // その後の系譜(未来側)
+  const vec3 C_SELF  = vec3(0.086, 0.137, 0.212);
+  const vec3 C_MATCH = vec3(0.49, 0.25, 0.60);   // 検索ヒット
+  const vec3 C_FIELD = vec3(0.086, 0.137, 0.212);   // 分野の所属(検索と混ざらないよう別色)
 `;
 
 // ラボ(= ラストオーサー)ごとの色。位置が「いつ・どのトレンドか」を既に表しているので、
@@ -118,12 +118,12 @@ const LINEAGE_COLORS = `
 // カテゴリカルは 8 スロットが上限で、9個目以降は色相を作らず「その他のラボ」に畳む。
 // 隣接ペア基準では全スロット合格(最悪 CVD ΔE 8.4)。ラボの線は帯ごとに離れて出るので
 // この基準で妥当だが、6–8 の帯域は**二次符号化が必須**なので凡例のクリック絞り込みを付ける。
-const LAB_HEX = ['#3987e5', '#d95926', '#199e70', '#c98500',
-                 '#d55181', '#008300', '#9085e9', '#e66767',
-                 '#00b2c9', '#94b000', '#ff9d3c', '#c883e8',
-                 '#5ad0a0', '#e0d060', '#b76e79'];
+const LAB_HEX = ['#2b67ae', '#a5441d', '#137855', '#996500',
+                 '#a23e62', '#006400', '#6d65b1', '#af4e4e',
+                 '#008799', '#708600', '#c2772e', '#9864b0',
+                 '#449e7a', '#aa9e49', '#8b545c'];
 const LAB_OTHER = '#59617a';   // 16位以下のラボ(色付きスロットを埋めないよう暗め)
-const NON_LAB = [0.16, 0.19, 0.26];  // ラボ線ではないエッジ
+const NON_LAB = [0.32, 0.37, 0.43];  // ラボ線ではないエッジ
 const NO_LAB = 0xFFFFFFFF;
 
 // 色を付ける人はユーザーが検索して選ぶ。既定はラボ系譜が長い順に上位5人。
@@ -167,9 +167,9 @@ const EDGE_VS = `#version 300 es
     // venue モードではエッジに venue が定まらない(両端で違う)ので、色分けは点だけに
     // 任せて線はこの地のままにする。こうすると切り替えても線の明るさが変わらない。
     float a = uAlpha * (0.25 + 0.75 * aWeight) * 0.6;
-    vec3 c = vec3(${NON_LAB[0]}, ${NON_LAB[1]}, ${NON_LAB[2]});
+    vec3 c = vec3(0.72, 0.76, 0.80);
     if (uColorMode < 0.5 && isLab) {
-      c = uLabColors[int(aLab)];
+      c = aLab < 14.5 ? uLabColors[int(aLab)] : vec3(0.60, 0.65, 0.70);
       // ラボ線は全体の 4.7% しかなく、等 alpha だと他のエッジの海に埋もれて
       // 「太いライン」として見えない。可視性のための増幅で、量の表現ではない。
       // 「その他のラボ」(2,000 ラボ分)は色付きスロットを埋めてしまうので抑える。
@@ -190,7 +190,7 @@ const EDGE_FS = `#version 300 es
   precision highp float;
   in vec4 vColor;
   out vec4 outColor;
-  void main() { outColor = vec4(vColor.rgb, 1.0) * vColor.a; }`;
+  void main() { outColor = vColor; }`;
 
 // トーンマッピング用のフルスクリーンパス。
 // エッジは float バッファに加算で「重なり量」を貯め、ここで対数圧縮して 0..1 に落とす。
@@ -207,11 +207,11 @@ const TONE_FS = `#version 300 es
   uniform float uGamma;
   out vec4 outColor;
   void main() {
-    vec3 v = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0).rgb;
+    vec4 ink = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0);
     // 対数圧縮: 重なり量の桁差を潰しつつ、少数の重なりも見えるようにする
-    vec3 mapped = log(1.0 + uExposure * v) / log(1.0 + uExposure);
-    mapped = pow(clamp(mapped, 0.0, 1.0), vec3(uGamma));
-    outColor = vec4(vec3(0.027, 0.031, 0.047) + mapped, 1.0);
+    float density = log(1.0 + uExposure * ink.a) / log(1.0 + uExposure);
+    float opacity = pow(clamp(density, 0.0, 1.0), uGamma);
+    outColor = vec4(mix(vec3(1.0), ink.rgb / max(ink.a, 0.00001), opacity), 1.0);
   }`;
 
 const NODE_VS = `#version 300 es
@@ -695,11 +695,12 @@ async function main() {
     // エッジ: 加算合成で「重なり量」を貯める。HDR バッファがあればそちらへ。
     gl.bindFramebuffer(gl.FRAMEBUFFER, hdrOk ? hdrFbo : null);
     gl.viewport(0, 0, w, h);
-    gl.clearColor(...(hdrOk ? [0, 0, 0, 0] : [0.027, 0.031, 0.047, 1]));
+    gl.clearColor(...(hdrOk ? [0, 0, 0, 0] : [1, 1, 1, 1]));
     gl.clear(gl.COLOR_BUFFER_BIT);
 
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    if (hdrOk) gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
+    else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     // 線オフは描画パスごと飛ばす(uniform で沈めるより速く、意味も明快)
     if (ui.lines.checked) {
     gl.useProgram(edgeProg);
@@ -1999,7 +2000,7 @@ async function main() {
     const rel = (meta.related || {})[terms[terms.length - 1]];
     if (rel && rel.length) {
       chips = '<div class="chips">Related terms ' +
-        rel.slice(0, 6).map((w) => `<b data-term="${escapeHtml(w)}">${escapeHtml(w)}</b>`).join('') +
+        rel.slice(0, 6).map((w) => `<button type="button" data-term="${escapeHtml(w)}">${escapeHtml(w)}</button>`).join('') +
         '</div>';
     }
 
@@ -2008,10 +2009,10 @@ async function main() {
       const lab = labByAuthor.has(p.ai) ? meta.labs[labByAuthor.get(p.ai)] : null;
       const dot = authorDot(slot);
       const on = slot >= 0 && focused.includes(slot);
-      return `<div class="person" data-ai="${p.ai}">${dot}` +
+      return `<button type="button" class="person" aria-pressed="${on}" data-ai="${p.ai}">${dot}` +
              `<b${on ? ` style="color:${LAB_HEX[slot]}"` : ''}>${escapeHtml(meta.authors[p.ai])}</b>` +
              `<span class="sub">${p.papers} papers` +
-             (lab ? ' · lab lineage' : '') + '</span></div>';
+             (lab ? ' · lab lineage' : '') + '</span></button>';
     }).join('');
 
     // フィールド(帯・サブ帯)も名前・キーワードで検索できるようにする
@@ -2025,14 +2026,14 @@ async function main() {
       if (terms.every((t) => fieldText(sb).includes(t))) fieldHits.push({ kind: 'sub', idx: si, o: sb });
     });
     const fieldRows = fieldHits.slice(0, 5).map((f) =>
-      `<div class="fieldhit" data-fk="${f.kind}" data-fi="${f.idx}">` +
+      `<button type="button" class="fieldhit" data-fk="${f.kind}" data-fi="${f.idx}">` +
       `${escapeHtml(f.o.name || (f.o.keywords || []).slice(0, 3).join(' \u00b7 '))}` +
-      `<span class="sub" style="float:right;color:#5d6478">${(f.o.papers || 0).toLocaleString()}` +
-      `${f.kind === 'band' ? ' \u00b7 band' : ''}</span></div>`).join('');
+      `<span class="sub" style="float:right">${(f.o.papers || 0).toLocaleString()}` +
+      `${f.kind === 'band' ? ' \u00b7 band' : ''}</span></button>`).join('');
 
     const paperRows = hits.slice(0, MAX_LIST).map((i) => {
       const nd = meta.nodes[i];
-      return `<div data-i="${i}"><span class="y">${nd.y}</span>${escapeHtml(nd.t.slice(0, 78))}</div>`;
+      return `<button type="button" data-i="${i}"><span class="y">${nd.y}</span>${escapeHtml(nd.t)}</button>`;
     }).join('');
 
     box.innerHTML =
@@ -2061,20 +2062,20 @@ async function main() {
 
   document.getElementById('searchResults').addEventListener('click', (e) => {
     // 関連語チップ: クリックで検索語に足す
-    const term = e.target.closest('b[data-term]');
+    const term = e.target.closest('button[data-term]');
     if (term) {
       searchEl.value = (searchEl.value.trim() + ' ' + term.dataset.term).trim();
       runSearch(searchEl.value);
       return;
     }
     // フィールド: クリックで選択
-    const fh = e.target.closest('div.fieldhit');
+    const fh = e.target.closest('.fieldhit');
     if (fh) {
       selectField(fh.dataset.fk, parseInt(fh.dataset.fi, 10));
       return;
     }
     // 人: クリックで色を確保 + フォーカスをトグル(検索ハイライトは解除して著者へ移る)
-    const person = e.target.closest('div.person');
+    const person = e.target.closest('.person');
     if (person) {
       const q = searchEl.value;
       const pai = parseInt(person.dataset.ai, 10);
@@ -2085,7 +2086,7 @@ async function main() {
       runSearchList(q);   // 結果リストは残す(続けて別の人も足せるように)
       return;
     }
-    const row = e.target.closest('div[data-i]');
+    const row = e.target.closest('button[data-i]');
     if (row) select(parseInt(row.dataset.i, 10));
   });
 
@@ -2495,7 +2496,9 @@ async function main() {
   // データセット切り替え(コア13会場 ⇔ +linked venues)。URL パラメータでリロード。
   const venueSeg = document.getElementById('venueSeg');
   for (const el of venueSeg.querySelectorAll('button')) {
-    el.classList.toggle('on', (el.dataset.v === 'core') !== EXT_MODE);
+    const active = (el.dataset.v === 'core') !== EXT_MODE;
+    el.classList.toggle('on', active);
+    el.setAttribute('aria-pressed', String(active));
   }
   venueSeg.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-v]');
@@ -2664,6 +2667,7 @@ async function main() {
     ui.colorMode.value = b.dataset.v;
     for (const el of document.querySelectorAll('#colorSeg button')) {
       el.classList.toggle('on', el === b);
+      el.setAttribute('aria-pressed', String(el === b));
     }
     // 点の色は属性バッファを差し替える(毎フレーム分岐させない)
     gl.bindVertexArray(nodeVao);

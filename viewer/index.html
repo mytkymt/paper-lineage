@@ -7,7 +7,7 @@
 <meta name="description" content="Interactive citation map of over 60,000 HCI papers from the 29 SIGCHI venues — CHI, UIST, CSCW, DIS, UbiComp and more, 1981–2026. Click a paper to trace its lineage.">
 <link rel="canonical" href="https://hci-research-trails.vercel.app/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#07080c">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="HCI Research Trails">
 <meta property="og:url" content="https://hci-research-trails.vercel.app/">
@@ -20,9 +20,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <style>
   /* 角丸はこの4段だけを使う。容器・操作・ピル・小さな印。 */
-  :root { color-scheme: dark; --r-panel: 8px; --r-ctl: 6px; --r-pill: 999px; --r-mark: 3px;
+  :root { color-scheme: light; accent-color: #185b9d; --r-panel: 8px; --r-ctl: 6px; --r-pill: 999px; --r-mark: 3px;
           --leftx: 8px; --topx: 300px; --chromeh: 62px; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #07080c; color: #d7dae2;
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color: #233143;
                font: 12px/1.5 -apple-system, "Helvetica Neue", "Hiragino Sans", sans-serif; }
   /* canvas は置換要素なので inset:0 だけでは伸びず、width/height 属性(描画バッファ)が
      CSS サイズとして使われてしまう。毎フレーム dpr 倍に膨らむので必ず CSS で固定する。 */
@@ -30,70 +30,73 @@
             display: block; cursor: grab; touch-action: none; }
   #canvas.dragging { cursor: grabbing; }
 
-  .panel { position: fixed; z-index: 3; background: rgba(12,14,20,.88); backdrop-filter: blur(8px);
-           border: 1px solid #232734; border-radius: var(--r-panel); padding: 10px 12px; }
+  .panel { position: fixed; z-index: 3; background: #fff; box-shadow: 0 2px 8px #23314314;
+           border: 1px solid #bdc6d1; border-radius: var(--r-panel); padding: 10px 12px; }
   #controls { top: 12px; left: 12px; width: 252px; }
   #controls .hd1 { display: flex; align-items: center; justify-content: space-between;
                    margin: 0 0 8px; }
   #controls h1 { margin: 0; font-size: 13px; letter-spacing: .04em; }
-  #panelToggle { cursor: pointer; color: #6d7488; font-size: 13px; line-height: 1;
+  #panelToggle { cursor: pointer; color: #505e70; font-size: 13px; line-height: 1;
                  background: none; border: 0; font-family: inherit;
                  padding: 2px 4px; user-select: none; }
-  #panelToggle:hover { color: #fff; }
+  #panelToggle:hover { color: #101e2d; }
   /* 畳んだ状態でも検索は使える。高さは凡例と揃える(揃わないと上段がちぐはぐに見える)。
      入力して結果が出たときだけ下に伸び、そのぶん帯の名前の上に重なる。 */
   #controls.collapsed { width: 252px; padding: 6px 10px; box-sizing: border-box; }
   #controls.collapsed > *:not(.hd1):not(#search):not(#searchResults) { display: none; }
   #controls.collapsed .hd1 { margin: 0 0 3px; gap: 10px; }
-  #controls.collapsed h1 { font-size: 11px; line-height: 1.2; }
-  #controls.collapsed #search { padding: 2px 7px; font-size: 11px; }
+  #controls.collapsed h1 { font-size: 12px; line-height: 1.2; }
+  #controls.collapsed #search { padding: 4px 7px; font-size: 13px; }
   #controls.collapsed #searchResults:not(:empty) { margin-top: 6px; }
   #controls.collapsed #searchResults:empty { display: none; }   /* 空の枠で高さが増えないように */
-  #controls details { border-top: 1px solid #1c2029; margin-top: 6px; }
-  #controls summary { cursor: pointer; color: #8b91a3; font-size: 11px; padding: 5px 0;
+  #controls details { border-top: 1px solid #d5dbe2; margin-top: 6px; }
+  #controls summary { cursor: pointer; color: #435064; font-size: 12px; padding: 5px 0;
                       list-style: none; user-select: none; }
   #controls summary::-webkit-details-marker { display: none; }
-  #controls summary::before { content: '▸ '; color: #5d6478; }
+  #controls summary::before { content: '▸ '; color: #505e70; }
   #controls details[open] > summary::before { content: '▾ '; }
-  #roleMode, #colorMode { flex: 1; min-width: 0; background: #0d0f16; color: #d7dae2; font: inherit;
-                          border: 1px solid #2b3142; border-radius: var(--r-ctl); padding: 3px 5px; }
+  #roleMode, #colorMode { flex: 1; min-width: 0; background: #fff; color: #233143; font: inherit;
+                          border: 1px solid #818c99; border-radius: var(--r-ctl); padding: 3px 5px; }
   .row { display: flex; align-items: center; gap: 8px; margin: 7px 0; }
-  .row label { flex: 0 0 74px; color: #8b91a3; }
+  .row label { flex: 0 0 74px; color: #435064; }
   .row input[type=range] { flex: 1; min-width: 0; }
-  .row .val { flex: 0 0 44px; text-align: right; font-variant-numeric: tabular-nums; color: #aab; }
-  #stats { color: #6d7488; margin-top: 8px; font-size: 11px; }
+  .row .val { flex: 0 0 44px; text-align: right; font-variant-numeric: tabular-nums; color: #435064; }
+  #stats { color: #505e70; margin-top: 8px; font-size: 12px; }
 
-  #search { width: 100%; box-sizing: border-box; background: #0d0f16; color: #d7dae2;
-            border: 1px solid #2b3142; border-radius: var(--r-ctl); padding: 5px 7px; font: inherit;
+  #search { width: 100%; box-sizing: border-box; background: #fff; color: #233143;
+            border: 1px solid #818c99; border-radius: var(--r-ctl); padding: 5px 7px; font: inherit;
             margin-bottom: 4px; }
-  #search:focus { outline: none; border-color: #4a5473; }
-  #colorMode { flex: 1; min-width: 0; background: #0d0f16; color: #d7dae2; font: inherit;
-               border: 1px solid #2b3142; border-radius: var(--r-ctl); padding: 3px 5px; }
+  #search:focus { outline: 2px solid #185b9d; border-color: #15599d; }
+  #colorMode { flex: 1; min-width: 0; background: #fff; color: #233143; font: inherit;
+               border: 1px solid #818c99; border-radius: var(--r-ctl); padding: 3px 5px; }
   #searchResults { max-height: 190px; overflow-y: auto; margin-bottom: 4px; }
-  #searchResults div { padding: 3px 0; border-top: 1px solid #1c2029; color: #aab2c4;
-                       cursor: pointer; font-size: 11px; }
-  #searchResults div:hover { color: #fff; }
-  #searchResults .y { color: #6d7488; font-variant-numeric: tabular-nums; margin-right: 5px; }
-  #searchResults .count { color: #6d7488; border: 0; cursor: default; }
-  .hint { color: #5d6478; font-size: 11px; margin-top: 6px; }
+  #searchResults button { font: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; }
+  #searchResults > button { display: block; width: 100%; }
+  #searchResults button:focus-visible { outline-offset: -2px; }
+  #searchResults div, #searchResults > button { padding: 3px 0; border-top: 1px solid #d5dbe2; color: #303f52;
+                       cursor: pointer; font-size: 12px; }
+  #searchResults button:hover { color: #101e2d; }
+  #searchResults .y { color: #505e70; font-variant-numeric: tabular-nums; margin-right: 5px; }
+  #searchResults .count { color: #505e70; border: 0; cursor: default; }
+  .hint { color: #505e70; font-size: 12px; margin-top: 6px; }
   ul.hints { list-style: none; margin: 6px 0 0; padding: 0; }
   ul.hints li { padding: 1px 0; }
-  ul.hints b { color: #8b91a3; font-weight: 500; }
+  ul.hints b { color: #435064; font-weight: 500; }
   #stats .ext { display: block; }
   /* 1行に4つ収める: gap を詰めて各項目は折り返さない(wrap は保険として残す) */
-  .links { margin-top: 8px; padding-top: 7px; border-top: 1px solid #1c2029;
-           display: flex; gap: 6px 10px; font-size: 11px; flex-wrap: wrap; }
+  .links { margin-top: 8px; padding-top: 7px; border-top: 1px solid #d5dbe2;
+           display: flex; gap: 6px 10px; font-size: 12px; flex-wrap: wrap; }
   .links a { white-space: nowrap; }
   /* アプリ内の操作(Tutorial / Share)はアイコン付き。外部リンクは従来どおり ↗ */
   #tutorialLink, #shareLink { display: inline-flex; align-items: center; gap: 4px; }
   .ic { width: 11px; height: 11px; flex: 0 0 auto; fill: none; stroke: currentColor;
         stroke-width: 1.3; stroke-linecap: round; }
   .links #stats { flex-basis: 100%; }
-  .links .owner { flex-basis: 100%; color: #7b8398; }
-  .links .owner a { color: #8b93a8; text-decoration: none; }
-  .links .owner a:hover { color: #fff; }
-  .links a { color: #8fa6d8; text-decoration: none; }
-  .links a:hover { color: #fff; }
+  .links .owner { flex-basis: 100%; color: #505e70; }
+  .links .owner a { color: #36465b; text-decoration: none; }
+  .links .owner a:hover { color: #101e2d; }
+  .links a { color: #164f88; text-decoration: none; }
+  .links a:hover { color: #101e2d; }
 
   /* 上段: 凡例と操作パネルを横に並べる。位置は固定(掴んで動かさない)。
      左端は左パネルの右端に合わせ、右は系譜パネルの手前で折り返す。 */
@@ -106,7 +109,7 @@
   #legend { position: static; display: flex; flex-wrap: wrap; gap: 4px 12px;
             flex: 1 1 160px; min-width: 160px; max-width: max-content;
             box-sizing: border-box; user-select: none; }
-  #legend span { display: flex; align-items: center; gap: 4px; color: #98a; }
+  #legend span { display: flex; align-items: center; gap: 4px; color: #435064; }
 
   /* 見てきた道すじと、地図の操作。ここが唯一の操作場所になるので位置は動かさない。 */
   #viewnav { position: relative; display: flex; align-items: center; gap: 8px;
@@ -116,14 +119,14 @@
   .ic-back { width: 15px; height: 15px; display: block; }
   #viewnav { min-height: var(--chromeh); }
   /* 押しやすさは Apple の目安に合わせる: ポインタで 28px、指なら 44px 以上 */
-  #viewnav button { cursor: pointer; font: inherit; font-size: 11px; line-height: 1;
+  #viewnav button { cursor: pointer; font: inherit; font-size: 12px; line-height: 1;
     min-height: 28px; min-width: 28px; border-radius: var(--r-ctl); padding: 6px 10px;
-    color: #8b91a3; background: rgba(255,255,255,.04); border: 1px solid #2a3040; }
+    color: #435064; background: #f4f6fa; border: 1px solid #818c99; }
   @media (hover: none) { #viewnav button { min-height: 44px; min-width: 44px; } }
-  #viewnav button:hover:not(:disabled) { color: #fff; border-color: #3d4560; }
+  #viewnav button:hover:not(:disabled) { color: #101e2d; border-color: #425871; }
   #viewnav button:disabled { opacity: .35; cursor: default; }
   #lockView { min-width: 76px; border-radius: var(--r-pill) !important; }
-  #lockView[aria-pressed="true"] { color: #0a0c12; background: #d7a83c; border-color: #d7a83c; }
+  #lockView[aria-pressed="true"] { color: #322408; background: #e5b24a; border-color: #e5b24a; }
   /* 今どこを見ているかの表示。押せないので文字だけ。戻るのは ‹ の仕事。 */
   /* 1つ前 › 現在地。枠の幅だけを固定して、中身は収まるうちは詰めて置く
      (枠が固定なら Lock view と送りは動かない)。収まらなくなったら削るのは
@@ -137,16 +140,16 @@
      それでも収まらなくなって初めて現在地を省略する。
      (#viewnav .crumb の min-width:0 に勝たせるため id を2つ重ねる) */
   #viewnav #viewPrev { flex: 0 1000 auto; min-width: 56px; }
-  #viewnav #viewHere { flex: 1 1 auto; min-width: 0; color: #d7dae2; }
+  #viewnav #viewHere { flex: 1 1 auto; min-width: 0; color: #233143; }
   #crumbs.solo #viewPrev, #crumbs.solo .crumb-sep { display: none; }
-  #viewnav button.crumb { color: #8b91a3; cursor: pointer; }
-  #viewnav button.crumb:hover:not(:disabled) { color: #fff; }
+  #viewnav button.crumb { color: #435064; cursor: pointer; }
+  #viewnav button.crumb:hover:not(:disabled) { color: #101e2d; }
   #viewnav button.crumb:disabled { opacity: .45; cursor: default; }
-  #viewHere.none { color: #6d7488; }
-  #viewnav .crumb-sep { color: #5d6478; flex: 0 0 auto; font-size: 15px; line-height: 1; }
+  #viewHere.none { color: #505e70; }
+  #viewnav .crumb-sep { color: #505e70; flex: 0 0 auto; font-size: 15px; line-height: 1; }
   #lockHint { position: absolute; top: 100%; left: 12px; margin-top: 6px; white-space: nowrap;
-    pointer-events: none; opacity: 0; transition: opacity .18s; font-size: 11px; color: #e8c46a;
-    background: rgba(12,14,20,.92); border: 1px solid #d7a83c;
+    pointer-events: none; opacity: 0; transition: opacity .18s; font-size: 12px; color: #714800;
+    background: #fff; border: 1px solid #e5b24a;
     border-radius: var(--r-pill); padding: 3px 10px; }
   #lockHint.on { opacity: 1; }
   #lockView.nudge { animation: lockNudge 1.6s ease-out; }
@@ -158,153 +161,153 @@
   @media (prefers-reduced-motion: reduce) { #lockView.nudge { animation: none; } }
   #legend span.lab { cursor: pointer; }
   #legend span[data-venue] { cursor: pointer; }
-  #legend span[data-venue]:hover { color: #fff; }
-  #legend span[data-venue].on { color: #fff; background: #ffffff14;
-                                box-shadow: inset 0 -2px 0 #6d90c9; border-radius: var(--r-mark); }
-  .seg { display: flex; border: 1px solid #2a3040; border-radius: var(--r-ctl); overflow: hidden; }
-  .seg button { background: none; border: 0; color: #8b91a3; font: inherit; font-size: 11px;
+  #legend span[data-venue]:hover { color: #101e2d; }
+  #legend span[data-venue].on { color: #101e2d; background: #dfeaf5;
+                                box-shadow: inset 0 -2px 0 #185b9d; border-radius: var(--r-mark); }
+  .seg { display: flex; border: 1px solid #818c99; border-radius: var(--r-ctl); overflow: hidden; }
+  .seg button { background: none; border: 0; color: #435064; font: inherit; font-size: 12px;
                 padding: 3px 10px; cursor: pointer; }
-  .seg button.on { background: #232b3d; color: #fff; }
-  .seg button:hover { color: #fff; }
+  .seg button.on { background: #dce9f7; color: #101e2d; box-shadow: inset 0 -2px #185b9d; }
+  .seg button:hover { color: #101e2d; }
   /* 未選択は彩度を落とした候補、選ぶと発色する(地図の点・線と同じ規則)。
      色相は残すので「押したら何色になるか」は分かる。 */
-  #legend span.lab { color: #6d7488; }
+  #legend span.lab { color: #505e70; }
   #legend span.lab i { filter: saturate(.3) brightness(.85); }
-  #legend span.lab.sel { color: #d7dae2; }
+  #legend span.lab.sel { color: #233143; }
   #legend span.lab.sel i { filter: none; }
   #legend span.lab:hover i { filter: saturate(.65); }
-  #legend span.lab:hover { color: #fff; }
-  #legend span.lab b { color: #6d7488; font-weight: 400; font-variant-numeric: tabular-nums; }
-  #legend .unpin { margin-left: 2px; color: #5d6478; cursor: pointer; font-style: normal; }
-  #legend .unpin:hover { color: #fff; }
+  #legend span.lab:hover { color: #101e2d; }
+  #legend span.lab b { color: #505e70; font-weight: 400; font-variant-numeric: tabular-nums; }
+  #legend .unpin { margin-left: 2px; color: #505e70; cursor: pointer; font-style: normal; }
+  #legend .unpin:hover { color: #101e2d; }
   #legend i { width: 8px; height: 8px; border-radius: var(--r-mark); display: inline-block; }
 
   #tooltip { position: fixed; pointer-events: none; max-width: 380px; display: none;
-             border-color: #31384a; z-index: 5; }
-  #tooltip .t { color: #eef; margin-bottom: 4px; }
-  #tooltip .m { color: #7f879b; }
+             border-color: #919dac; z-index: 5; }
+  #tooltip .t { color: #192736; margin-bottom: 4px; }
+  #tooltip .m { color: #505e70; }
 
   /* 論文の右クリックメニュー */
   #ctx { position: fixed; display: none; z-index: 6; min-width: 220px; max-width: 340px;
-         border-color: #31384a; padding: 0; overflow: hidden; }
-  #ctx .hd { padding: 8px 12px 7px; border-bottom: 1px solid #1c2029; color: #eef; }
-  #ctx .hd .m { color: #7f879b; margin-top: 2px; }
-  #ctx .it { padding: 7px 12px; color: #aab2c4; cursor: pointer; }
-  #ctx .it:hover { background: #ffffff10; color: #fff; }
-  #ctx .it.off { color: #5d6478; cursor: default; }
-  #ctx .it.off:hover { background: none; color: #5d6478; }
-  #ctx a.it { display: block; color: #aab2c4; text-decoration: none; }
-  #ctx a.it:hover { color: #fff; }
-  #ctx .ft { padding: 5px 12px 7px; color: #5d6478; font-size: 10px;
-             border-top: 1px solid #1c2029; }
+         border-color: #919dac; padding: 0; overflow: hidden; }
+  #ctx .hd { padding: 8px 12px 7px; border-bottom: 1px solid #d5dbe2; color: #192736; }
+  #ctx .hd .m { color: #505e70; margin-top: 2px; }
+  #ctx .it { padding: 7px 12px; color: #303f52; cursor: pointer; }
+  #ctx .it:hover { background: #dbe3ec; color: #101e2d; }
+  #ctx .it.off { color: #505e70; cursor: default; }
+  #ctx .it.off:hover { background: none; color: #505e70; }
+  #ctx a.it { display: block; color: #303f52; text-decoration: none; }
+  #ctx a.it:hover { color: #101e2d; }
+  #ctx .ft { padding: 5px 12px 7px; color: #505e70; font-size: 10px;
+             border-top: 1px solid #d5dbe2; }
 
   /* 選択した論文の系譜パネル */
   #lineage { top: 12px; right: 12px; width: 320px; display: none; max-height: calc(100vh - 24px);
              overflow-y: auto; }
   /* タイトルと × はスクロールしても常に見える(長い系譜リスト対策) */
-  #lineage .phd { position: sticky; top: -10px; z-index: 2; background: rgba(12,14,20,.96);
+  #lineage .phd { position: sticky; top: -10px; z-index: 2; background: #fff;
                   margin: -10px -12px 4px; padding: 10px 12px 6px;
-                  border-bottom: 1px solid #1c2029; }
+                  border-bottom: 1px solid #d5dbe2; }
   #lineage .phd h2 { margin: 0; }
   /* 種別ラベル・送り・ロック・閉じるを1行に並べ、縦中央で揃える */
   #lineage .ptop { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
   #lineage .ptop .pkind { margin: 0 auto 0 0; }   /* 左に寄せ、× を右端へ押す */
   /* 畳むと見出しだけ残る。地図を広く見たいが、何を選んでいたかは忘れたくない、
      という読み方のため(左パネルの畳みと同じ作法)。 */
-  #lineageToggle { cursor: pointer; color: #6d7488; background: none; border: 0;
+  #lineageToggle { cursor: pointer; color: #505e70; background: none; border: 0;
                    font: inherit; font-size: 13px; line-height: 1; padding: 2px 4px; }
-  #lineageToggle:hover { color: #fff; }
+  #lineageToggle:hover { color: #101e2d; }
   #lineage.collapsed { overflow: hidden; }
   #lineage.collapsed > *:not(.phd) { display: none; }
   #lineage.collapsed .phd { margin-bottom: -6px; padding-bottom: 0; border-bottom: 0; }
   /* 論文以外のビュー(分野・著者)では送りを出さない */
-  .pnav button { background: none; border: 1px solid #2a3040; border-radius: var(--r-ctl);
-                 color: #8b91a3; font: inherit; font-size: 10px; line-height: 1;
+  .pnav button { background: none; border: 1px solid #818c99; border-radius: var(--r-ctl);
+                 color: #435064; font: inherit; font-size: 10px; line-height: 1;
                  padding: 3px 7px; cursor: pointer; }
   #lineage .ptop .close { float: none; flex: 0 0 auto; line-height: 1; }
-  .pnav button:hover:not(:disabled) { color: #fff; border-color: #3d4560; }
-  .pnav button:disabled { color: #3a4152; cursor: default; }
-  #lineage .pkind { color: #6d7488; font-size: 9px; letter-spacing: .12em;
+  .pnav button:hover:not(:disabled) { color: #101e2d; border-color: #425871; }
+  .pnav button:disabled { color: #697584; cursor: default; }
+  #lineage .pkind { color: #505e70; font-size: 9px; letter-spacing: .12em;
                     text-transform: uppercase; line-height: 1; }
-  #lineage h2 { margin: 0 0 2px; font-size: 12px; color: #eef; font-weight: 600; }
-  #lineage .meta { color: #7f879b; margin-bottom: 8px; }
-  #lineage .cov { color: #6d7488; font-size: 11px; }
-  #lineage a.doi { color: #6d90c9; text-decoration: none; }
-  #lineage a.doi:hover { color: #9db8e8; text-decoration: underline; }
-  #lineage button.mini { margin: 8px 6px 2px 0; background: #141824; color: #aab2c4;
-    border: 1px solid #2a3040; border-radius: var(--r-ctl); padding: 3px 8px; font: inherit;
-    font-size: 11px; cursor: pointer; }
-  #lineage button.mini:hover:not(:disabled) { color: #fff; border-color: #3d4560; }
-  #lineage button.mini:disabled { color: #5d6478; cursor: default; }
-  #lineage .hintline { display: block; color: #5d6478; font-size: 11px; margin-top: 3px; }
-  #lineage .cov b { color: #aab2c4; }
-  #selAuthors { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; }
-  #selAuthors .au { color: #8b91a3; cursor: pointer; }
-  #selAuthors .au:hover { color: #fff; }
+  #lineage h2 { margin: 0 0 2px; font-size: 12px; color: #192736; font-weight: 600; }
+  #lineage .meta { color: #505e70; margin-bottom: 8px; }
+  #lineage .cov { color: #505e70; font-size: 12px; }
+  #lineage a.doi { color: #185b9d; text-decoration: none; }
+  #lineage a.doi:hover { color: #103e70; text-decoration: underline; }
+  #lineage button.mini { margin: 8px 6px 2px 0; background: #f4f6fa; color: #303f52;
+    border: 1px solid #818c99; border-radius: var(--r-ctl); padding: 3px 8px; font: inherit;
+    font-size: 12px; cursor: pointer; }
+  #lineage button.mini:hover:not(:disabled) { color: #101e2d; border-color: #425871; }
+  #lineage button.mini:disabled { color: #505e70; cursor: default; }
+  #lineage .hintline { display: block; color: #505e70; font-size: 12px; margin-top: 3px; }
+  #lineage .cov b { color: #303f52; }
+  #selAuthors { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 12px; }
+  #selAuthors .au { color: #435064; cursor: pointer; }
+  #selAuthors .au:hover { color: #101e2d; }
   #selAuthors .au.none { cursor: default; }
-  #searchResults .grp { color: #6d7488; border: 0; cursor: default; margin-top: 4px; }
+  #searchResults .grp { color: #505e70; border: 0; cursor: default; margin-top: 4px; }
   #searchResults .person { display: flex; align-items: center; gap: 5px; }
   #searchResults .person i { width: 8px; height: 8px; border-radius: var(--r-mark); flex: 0 0 8px; }
-  #searchResults .person i.empty { border: 1px solid #3a4152; background: transparent; }
+  #searchResults .person i.empty { border: 1px solid #697584; background: transparent; }
   /* 一覧の色見本も凡例と同じ規則: 選択中は素の色、ピンだけなら彩度を落とす */
   .person i.dim { filter: saturate(.3) brightness(.85); }
-  #searchResults .person .sub { color: #5d6478; margin-left: auto; flex: 0 0 auto; }
-  #searchResults .chips { padding: 3px 0; color: #6d7488; }
-  #searchResults .chips b { color: #8fa6d8; font-weight: 400; cursor: pointer;
-                            border: 1px solid #2b3142; border-radius: var(--r-mark);
+  #searchResults .person .sub { color: #505e70; margin-left: auto; flex: 0 0 auto; }
+  #searchResults .chips { padding: 3px 0; color: #505e70; }
+  #searchResults .chips button { color: #164f88; font-weight: 400; cursor: pointer;
+                            border: 1px solid #818c99; border-radius: var(--r-mark);
                             padding: 0 4px; margin-left: 4px; display: inline-block; }
-  #searchResults .chips b:hover { color: #fff; border-color: #4a5473; }
+  #searchResults .chips button:hover { color: #101e2d; border-color: #15599d; }
   #lineage li.trend { cursor: pointer; }
   /* 選択の確定表示。WCAG 1.4.11 は状態の指標に 3:1 を要求するので、色の濃淡
      だけに頼らず**左のアクセントバー**を主指標にする(色覚に依存しない)。
      背景と文字は補助の冗長符号。 */
-  #lineage li.trend.picked { color: #fff; background: #ffffff14;
-                             box-shadow: inset 3px 0 0 #6d90c9; }
-  #legend .hintline { color: #5d6478; }
+  #lineage li.trend.picked { color: #101e2d; background: #dfeaf5;
+                             box-shadow: inset 3px 0 0 #185b9d; }
+  #legend .hintline { color: #505e70; }
   #lineage .counts { display: flex; gap: 10px; margin-bottom: 8px; }
   #lineage .counts b { font-variant-numeric: tabular-nums; }
-  #lineage .up b { color: #4fd2c2; }
-  #lineage .down b { color: #ff9a52; }
-  #lineage .close { float: right; cursor: pointer; color: #6d7488; }
-  #lineage .close:hover { color: #ccd; }
+  #lineage .up b { color: #00695e; }
+  #lineage .down b { color: #9e420a; }
+  #lineage .close { float: right; cursor: pointer; color: #505e70; }
+  #lineage .close:hover { color: #172331; }
   #lineage ol { margin: 6px 0 0; padding-left: 0; list-style: none; }
-  #lineage li { padding: 3px 0; border-top: 1px solid #1c2029; color: #aab2c4; cursor: pointer; }
-  #lineage li:hover { color: #fff; }
-  #lineage li .y { color: #6d7488; font-variant-numeric: tabular-nums; margin-right: 6px; }
-  #lineage h3 { font-size: 11px; color: #8b91a3; margin: 12px 0 0; font-weight: 500; }
+  #lineage li { padding: 3px 0; border-top: 1px solid #d5dbe2; color: #303f52; cursor: pointer; }
+  #lineage li:hover { color: #101e2d; }
+  #lineage li .y { color: #505e70; font-variant-numeric: tabular-nums; margin-right: 6px; }
+  #lineage h3 { font-size: 12px; color: #435064; margin: 12px 0 0; font-weight: 500; }
 
   /* 分野パネルの折りたたみセクション(論文リスト・著者リスト) */
   #lineage details.fold { margin-top: 10px; }
   #lineage details.fold summary { cursor: pointer; list-style: none; user-select: none;
-                                  font-size: 11px; color: #8b91a3; }
+                                  font-size: 12px; color: #435064; }
   #lineage details.fold summary::-webkit-details-marker { display: none; }
-  #lineage details.fold summary::before { content: '▸ '; color: #5d6478; }
+  #lineage details.fold summary::before { content: '▸ '; color: #505e70; }
   #lineage details.fold[open] > summary::before { content: '▾ '; }
   #lineage .person { display: flex; align-items: center; gap: 5px; padding: 3px 0;
-                     border-top: 1px solid #1c2029; color: #aab2c4; cursor: pointer;
-                     font-size: 11px; }
-  #lineage .person:hover { color: #fff; }
+                     border-top: 1px solid #d5dbe2; color: #303f52; cursor: pointer;
+                     font-size: 12px; }
+  #lineage .person:hover { color: #101e2d; }
   #lineage .person i { width: 8px; height: 8px; border-radius: var(--r-mark); flex: 0 0 8px; }
-  #lineage .person i.empty { border: 1px solid #3a4152; background: transparent; }
-  #lineage .person .sub { color: #5d6478; margin-left: auto; flex: 0 0 auto; padding-left: 10px; }
+  #lineage .person i.empty { border: 1px solid #697584; background: transparent; }
+  #lineage .person .sub { color: #505e70; margin-left: auto; flex: 0 0 auto; padding-left: 10px; }
   /* 未選択の人はドットを置かず、選択済みの行と頭を揃えるぶんだけ字下げする */
   #lineage .person.nodot { padding-left: 13px; }
   /* 名前は通常の太さのまま。色が付くのは選択中の人だけ */
   #lineage .person b, #searchResults .person b { font-weight: 400; }
   /* 著者フォーカスの2人目以降。名前の行が折りたたみのつまみになる */
-  #lineage details.acard { margin-top: 10px; border-top: 1px solid #232734; padding-top: 6px; }
+  #lineage details.acard { margin-top: 10px; border-top: 1px solid #bdc6d1; padding-top: 6px; }
   #lineage details.acard > summary { cursor: pointer; list-style: none; user-select: none;
-    display: flex; align-items: center; gap: 5px; color: #c3c8d6; font-size: 12px; }
+    display: flex; align-items: center; gap: 5px; color: #243448; font-size: 12px; }
   #lineage details.acard > summary::-webkit-details-marker { display: none; }
-  #lineage details.acard > summary::before { content: '▸'; color: #5d6478; }
+  #lineage details.acard > summary::before { content: '▸'; color: #505e70; }
   #lineage details.acard[open] > summary::before { content: '▾'; }
   #lineage details.acard > summary i { width: 8px; height: 8px; border-radius: var(--r-mark); flex: 0 0 8px; }
-  #lineage details.acard .drop { margin-left: auto; color: #5d6478; cursor: pointer;
+  #lineage details.acard .drop { margin-left: auto; color: #505e70; cursor: pointer;
     font-style: normal; padding: 0 2px; }
-  #lineage details.acard .drop:hover { color: #fff; }
-  #lineage .ameta { color: #7f879b; font-size: 11px; margin: 4px 0 0; }
-  #lineage .act { color: #8fa6d8; cursor: pointer; }
-  #lineage .act:hover { color: #fff; text-decoration: underline; }
+  #lineage details.acard .drop:hover { color: #101e2d; }
+  #lineage .ameta { color: #505e70; font-size: 12px; margin: 4px 0 0; }
+  #lineage .act { color: #164f88; cursor: pointer; }
+  #lineage .act:hover { color: #101e2d; text-decoration: underline; }
 
   /* 折りたたみ内の長いリスト(分野の著者30人・著者の論文)は内部スクロール */
   #lineage details.fold .scroll { max-height: 300px; overflow-y: auto; }
@@ -319,42 +322,42 @@
   #tut, #share { position: fixed; inset: 0; z-index: 10; background: rgba(4,5,8,.72);
          display: none; align-items: center; justify-content: center;
          padding: 16px; overflow: auto; }
-  #tut .box, #share .box { background: #0d0f16; border: 1px solid #2b3142;
+  #tut .box, #share .box { background: #fff; border: 1px solid #818c99;
               border-radius: var(--r-panel); padding: 12px 16px 16px; margin: auto;
-              box-shadow: 0 12px 48px #000c; }
+              box-shadow: 0 12px 48px #1e35452b; }
   #tut .box { width: min(1240px, 94vw); }
   #share .box { width: min(580px, 94vw); }
   #tut .bar, #share .bar { display: flex; justify-content: space-between; align-items: center;
-              margin-bottom: 10px; color: #eef; font-size: 13px; }
-  #tut .bar .x, #share .bar .x { cursor: pointer; color: #6d7488; font-size: 16px;
+              margin-bottom: 10px; color: #192736; font-size: 13px; }
+  #tut .bar .x, #share .bar .x { cursor: pointer; color: #505e70; font-size: 16px;
                  line-height: 1; padding: 0 4px; }
-  #tut .bar .x:hover, #share .bar .x:hover { color: #fff; }
+  #tut .bar .x:hover, #share .bar .x:hover { color: #101e2d; }
 
   /* 共有シート。外部スクリプトは読まない(各サービスの intent URL を開くだけ)。 */
-  #share .what { margin: 0 0 10px; color: #aab2c4; font-size: 12px; }
+  #share .what { margin: 0 0 10px; color: #303f52; font-size: 12px; }
   #share .urlrow { display: flex; gap: 8px; }
-  #share input { flex: 1; min-width: 0; background: #07080c; color: #8b91a3;
-                 border: 1px solid #2b3142; border-radius: var(--r-ctl); padding: 7px 9px;
+  #share input { flex: 1; min-width: 0; background: #fff; color: #435064;
+                 border: 1px solid #818c99; border-radius: var(--r-ctl); padding: 7px 9px;
                  font: inherit; font-size: 12px; }
-  #share button, #share .targets a { background: #141824; color: #aab2c4;
-                 border: 1px solid #2a3040; border-radius: var(--r-ctl); padding: 7px 14px;
+  #share button, #share .targets a { background: #f4f6fa; color: #303f52;
+                 border: 1px solid #818c99; border-radius: var(--r-ctl); padding: 7px 14px;
                  font: inherit; font-size: 12px; cursor: pointer; text-decoration: none;
                  white-space: nowrap; }
-  #share button:hover, #share .targets a:hover { color: #fff; border-color: #3d4560; }
+  #share button:hover, #share .targets a:hover { color: #101e2d; border-color: #425871; }
   #share .targets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   #share .deep { display: flex; align-items: flex-start; gap: 7px; margin-top: 14px;
-                 color: #8b91a3; font-size: 11px; cursor: pointer; }
+                 color: #435064; font-size: 12px; cursor: pointer; }
   #share .deep input { flex: 0 0 auto; margin: 2px 0 0; }
   #tut video { width: 100%; max-height: 80vh; border-radius: var(--r-ctl); display: block; background: #000; }
   #tut .ft { margin-top: 8px; display: flex; justify-content: flex-end; }
-  #tut .ft button { background: #141824; color: #aab2c4; border: 1px solid #2a3040;
-                    border-radius: var(--r-ctl); padding: 4px 10px; font: inherit; font-size: 11px;
+  #tut .ft button { background: #f4f6fa; color: #303f52; border: 1px solid #818c99;
+                    border-radius: var(--r-ctl); padding: 4px 10px; font: inherit; font-size: 12px;
                     cursor: pointer; }
-  #tut .ft button:hover { color: #fff; border-color: #3d4560; }
+  #tut .ft button:hover { color: #101e2d; border-color: #425871; }
 
   #axis { position: fixed; bottom: 0; left: 0; right: 0; height: 24px; pointer-events: none;
-          font-variant-numeric: tabular-nums; color: #6d7488; font-size: 13px; }
-  #axis div { position: absolute; transform: translateX(-50%); }
+          font-variant-numeric: tabular-nums; color: #505e70; font-size: 13px; }
+  #axis div { background: #fff; padding: 0 3px; position: absolute; transform: translateX(-50%); }
 
   /* いま開いている論文の目印。ロック中は地図が固定なのでこれが手がかりになる */
   /* box-sizing を指定しないと枠 2px 分だけ大きくなり(20→24px)、負マージンでの
@@ -362,53 +365,53 @@
   #nodeCursor { position: fixed; display: none; box-sizing: border-box;
                 width: 20px; height: 20px; z-index: 3;
                 margin: -10px 0 0 -10px; border-radius: 50%; pointer-events: none;
-                border: 2px solid #fff; box-shadow: 0 0 0 1px #0009, 0 0 10px #000c; }
-  body.view-locked #nodeCursor { border-color: #d7a83c;
-                box-shadow: 0 0 0 1px #0009, 0 0 12px #d7a83c99; }
+                border: 2px solid #101e2d; box-shadow: 0 0 0 1px #fff, 0 0 10px #1e35452b; }
+  body.view-locked #nodeCursor { border-color: #e5b24a;
+                box-shadow: 0 0 0 1px #fff, 0 0 12px #d7a83c99; }
 
   /* 帯(コミュニティ)の境界とラベル */
   #bands { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
   #bands .lbl { pointer-events: auto; cursor: pointer; }
-  #bands .lbl:hover { color: #fff; }
+  #bands .lbl:hover { color: #101e2d; }
   #fieldTree { max-height: 44vh; overflow-y: auto; margin-top: 4px; }
-  #fieldTree .fb, #fieldTree .fs { padding: 3px 2px; cursor: pointer; color: #aab2c4;
+  #fieldTree .fb, #fieldTree .fs { padding: 3px 2px; cursor: pointer; color: #303f52;
     display: flex; gap: 6px; align-items: baseline; }
-  #fieldTree .fb:hover, #fieldTree .fs:hover { color: #fff; }
-  #fieldTree .fs { padding-left: 16px; color: #8b91a3; font-size: 11px; }
-  #fieldTree .fb b, #fieldTree .fs b { margin-left: auto; color: #5d6478; font-weight: 400;
+  #fieldTree .fb:hover, #fieldTree .fs:hover { color: #101e2d; }
+  #fieldTree .fs { padding-left: 16px; color: #435064; font-size: 12px; }
+  #fieldTree .fb b, #fieldTree .fs b { margin-left: auto; color: #505e70; font-weight: 400;
     font-variant-numeric: tabular-nums; }
-  #fieldTree .picked { color: #fff; background: #ffffff14; border-radius: var(--r-mark);
-                       box-shadow: inset 3px 0 0 #6d90c9; }
+  #fieldTree .picked { color: #101e2d; background: #dfeaf5; border-radius: var(--r-mark);
+                       box-shadow: inset 3px 0 0 #185b9d; }
   #lineage.field-mode .counts, #lineage.field-mode #selAuthors { display: none; }
-  #bands .sep { position: absolute; left: 0; right: 0; height: 1px; background: #ffffff10; }
+  #bands .sep { position: absolute; left: 0; right: 0; height: 1px; background: #dbe3ec; }
   /* 地図の左に縦一列。データに重なるので、文字の下に敷きを入れて読めるようにする */
-  #bands .lbl { position: absolute; left: 8px; max-width: 250px; color: #8b93a8; font-size: 13px;
-    background: rgba(8,10,15,.72); padding: 1px 7px; border-radius: var(--r-ctl);
-                text-align: left; text-shadow: 0 0 6px #000, 0 0 3px #000;
+  #bands .lbl { position: absolute; left: 8px; max-width: 250px; color: #36465b; font-size: 13px;
+    background: #fff; padding: 1px 7px; border-radius: var(--r-ctl);
+                text-align: left; font-weight: 550;
                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* サブ帯(帯の中のサブ分野)は薄く。拡大したときだけ出る。 */
-  #bands .sep.sub { background: #ffffff08; }
-  #bands .lbl.sub { color: #6d7488; font-size: 12px; left: 14px; background: rgba(8,10,15,.66); }
+  #bands .sep.sub { background: #cbd5df66; }
+  #bands .lbl.sub { color: #505e70; font-size: 12px; left: 14px; background: #fff; }
 
   #lineage ol.trends { margin: 4px 0 0; }
-  #lineage li.trend { position: relative; border-top: 1px solid #1c2029; cursor: default;
+  #lineage li.trend { position: relative; border-top: 1px solid #d5dbe2; cursor: default;
                       transition: background .12s;
-                      padding: 4px 0 7px 44px; font-size: 11px; overflow: hidden; }
-  #lineage li.trend .n { position: absolute; left: 0; color: #8b91a3;
+                      padding: 4px 0 7px 44px; font-size: 12px; overflow: hidden; }
+  #lineage li.trend .n { position: absolute; left: 0; color: #435064;
                          font-variant-numeric: tabular-nums; }
   #lineage li.trend .bar { position: absolute; left: 34px; bottom: 0; height: 2px; border-radius: var(--r-mark); }
-  #lineage li.trend.up .bar { background: #4fd2c2; }
-  #lineage li.trend.down .bar { background: #ff9a52; }
+  #lineage li.trend.up .bar { background: #00695e; }
+  #lineage li.trend.down .bar { background: #9e420a; }
   /* 統合トレンド行: 左に上下の件数、下に上下2色の積み上げバー */
   #lineage li.trend .cnt { position: absolute; left: 0; top: 4px; font-size: 10px;
                            font-variant-numeric: tabular-nums; line-height: 1.15; }
   #lineage li.trend .cnt em { display: block; font-style: normal; }
-  #lineage li.trend .cnt .u, #lineage h3 .u { color: #4fd2c2; }
-  #lineage li.trend .cnt .d, #lineage h3 .d { color: #ff9a52; }
+  #lineage li.trend .cnt .u, #lineage h3 .u { color: #00695e; }
+  #lineage li.trend .cnt .d, #lineage h3 .d { color: #9e420a; }
   #lineage li.trend .bar2 { position: absolute; left: 44px; right: 0; bottom: 2px;
                             height: 3px; display: flex; }
-  #lineage li.trend .bar2 .u { background: #4fd2c2; height: 100%; }
-  #lineage li.trend .bar2 .d { background: #ff9a52; height: 100%; }
+  #lineage li.trend .bar2 .u { background: #00695e; height: 100%; }
+  #lineage li.trend .bar2 .d { background: #9e420a; height: 100%; }
   /* パネルを開いている間も帯ラベルは残す(どの分野を見ているか分からなくなるため)。
      ただし右パネル(320px + 余白)と重なるので、その手前まで寄せる。
      パネルが地図の大半を覆う狭い画面では、従来どおり畳む。 */
@@ -418,13 +421,13 @@
   }
 
   /* キーボード操作のフォーカスを見えるように */
-  :focus-visible { outline: 2px solid #6d90c9; outline-offset: 1px; border-radius: var(--r-mark); }
+  :focus-visible { outline: 2px solid #185b9d; outline-offset: 1px; border-radius: var(--r-mark); }
 
   /* タッチ主体の端末では当たり判定を広げる(44px 目安) */
   @media (pointer: coarse) {
     input[type="checkbox"] { transform: scale(1.45); transform-origin: left center; }
     #legend span { padding: 6px 2px; }
-    #fieldTree .fb, #fieldTree .fs, #lineage .person, #searchResults div,
+    #fieldTree .fb, #fieldTree .fs, #lineage .person, #searchResults > button,
     #lineage li.trend, #lineage li[data-i] { padding-top: 8px; padding-bottom: 8px; }
     .seg button { padding: 8px 14px; }
     .links a { padding: 6px 2px; }
@@ -500,7 +503,7 @@
 </script>
 </head>
 <body>
-<canvas id="canvas"></canvas>
+<canvas id="canvas" role="img" aria-label="Citation map. Search for a paper to explore its upstream and downstream citations."></canvas>
 <noscript>
   <p style="padding:16px;max-width:640px">
     <b>HCI Research Trails</b> draws a citation map of about 54,000 HCI papers from the 29 SIGCHI
@@ -512,13 +515,13 @@
 
 <div id="controls" class="panel collapsed">
   <div class="hd1"><h1>HCI Research Trails</h1><button id="panelToggle" aria-label="Expand panel" title="Expand panel">+</button></div>
-  <input id="search" type="search" placeholder="Search papers, people or fields"
+  <input id="search" aria-label="Search papers, people or fields" type="search" placeholder="Search papers, people or fields"
          title="Enter selects the top paper" autocomplete="off">
   <div id="searchResults"></div>
   <div class="row">
     <label>Color by</label>
     <div class="seg" id="colorSeg">
-      <button data-v="attr" class="on">People</button><button data-v="venue">Venue</button>
+      <button aria-pressed="true" data-v="attr" class="on">People</button><button aria-pressed="false" data-v="venue">Venue</button>
     </div>
     <span class="val"></span>
   </div>
@@ -537,7 +540,7 @@
   <details id="grpPeople">
     <summary>People &amp; labs</summary>
   <div class="row">
-    <label>Scope</label>
+    <label for="roleMode">Scope</label>
     <select id="roleMode">
       <option value="any">Any authorship</option>
       <option value="last">Last author only</option>
@@ -549,27 +552,27 @@
   <details id="grpView">
     <summary>Appearance</summary>
   <div class="row">
-    <label>Line alpha</label>
+    <label for="alpha">Line alpha</label>
     <input id="alpha" type="range" min="0.005" max="0.6" step="0.005" value="0.6">
     <span class="val" id="alphaVal">.60</span>
   </div>
   <div class="row">
-    <label>Exposure</label>
+    <label for="exposure">Exposure</label>
     <input id="exposure" type="range" min="1" max="400" step="1" value="1">
     <span class="val" id="exposureVal">1</span>
   </div>
   <div class="row">
-    <label>Gamma</label>
+    <label for="gamma">Gamma</label>
     <input id="gamma" type="range" min="0.4" max="2.5" step="0.05" value="2.5">
     <span class="val" id="gammaVal">2.50</span>
   </div>
   <div class="row">
-    <label>Point size</label>
+    <label for="psize">Point size</label>
     <input id="psize" type="range" min="0.5" max="8" step="0.1" value="2.5">
     <span class="val" id="psizeVal">2.5</span>
   </div>
   <div class="row">
-    <label>Lines</label>
+    <label for="lines">Lines</label>
     <input id="lines" type="checkbox" checked title="Draw citation lines. Off leaves the papers only — useful when the map gets too dense to read.">
     <span class="val"></span>
   </div>
@@ -578,7 +581,7 @@
   <details id="grpLineage" open>
     <summary>Lineage</summary>
   <div class="row">
-    <label>Depth</label>
+    <label for="depth">Depth</label>
       <input id="depth" type="range" min="1" max="9" step="1" value="2">
     <span class="val" id="depthVal">2 hops</span>
   </div>
@@ -682,6 +685,6 @@
 <div id="axis"></div>
 <div id="nodeCursor" aria-hidden="true"></div>
 
-<script type="module" src="/viewer/main.js?v=167"></script>
+<script type="module" src="/viewer/main.js?v=170"></script>
 </body>
 </html>
