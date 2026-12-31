@@ -108,13 +108,14 @@
   /* 凡例は残った幅いっぱいに伸ばして細長く保つ。人が増えたら折り返して縦に伸びる
      (伸びるのは凡例だけ。左パネルと操作パネルは形を変えない)。 */
   #legend { position: static; display: flex; flex-wrap: wrap; gap: 4px 12px;
-            flex: 1 1 160px; min-width: 160px; max-width: max-content;
+            flex: 1 1 230px; min-width: 0; max-width: 100%; max-height: 22vh;
+            overflow: auto; padding: 6px 10px; align-content: safe center;
             box-sizing: border-box; user-select: none; }
   #legend span { display: flex; align-items: center; gap: 4px; color: #435064; }
 
   /* 見てきた道すじと、地図の操作。ここが唯一の操作場所になるので位置は動かさない。 */
   #viewnav { position: relative; display: flex; align-items: center; gap: 8px;
-             box-sizing: border-box; flex: 0 0 auto; }
+             box-sizing: border-box; flex: 0 1 auto; max-width: 100%; min-width: 0; }
   #viewnav .nav-btns { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
   #navBack { display: flex; align-items: center; justify-content: center; padding: 6px 8px; }
   .ic-back { width: 15px; height: 15px; display: block; }
@@ -133,7 +134,7 @@
      (枠が固定なら Lock view と送りは動かない)。収まらなくなったら削るのは
      1つ前のほうを先に(現在地を長く残す)。 */
   #crumbs { display: flex; align-items: center; gap: 5px; overflow: hidden;
-            flex: 0 0 auto; width: clamp(170px, 18vw, 300px); }
+            flex: 1 1 auto; min-width: 0; width: clamp(150px, 15vw, 300px); }
   #viewnav .crumb { min-width: 0; font: inherit; overflow: hidden; text-overflow: ellipsis;
                     white-space: nowrap; text-align: left; padding: 0; border: 0;
                     background: none; }
@@ -160,7 +161,13 @@
     100% { box-shadow: 0 0 0 0 rgba(215,168,60,0); }
   }
   @media (prefers-reduced-motion: reduce) { #lockView.nudge { animation: none; } }
-  #legend span.lab { cursor: pointer; }
+  #lockView { flex: none; }
+  #legend span.lab { gap: 0; border-radius: var(--r-ctl); }
+  #legend button { display: inline-flex; gap: 5px; align-items: center; justify-content: center;
+                   color: inherit; cursor: pointer; font: inherit; background: none;
+                   border: none; padding: 0 3px; min-height: 24px; }
+  #legend .unpin { min-width: 24px; font-size: 15px; }
+  #legend button:hover, #lineage .ptop button:hover { background: #e9eef5; }
   #legend span[data-venue] { cursor: pointer; }
   #legend span[data-venue]:hover { color: #101e2d; }
   #legend span[data-venue].on { color: #101e2d; background: #dfeaf5;
@@ -174,7 +181,8 @@
      色相は残すので「押したら何色になるか」は分かる。 */
   #legend span.lab { color: #505e70; }
   #legend span.lab i { filter: saturate(.3) brightness(.85); }
-  #legend span.lab.sel { color: #233143; }
+  #legend span.lab.sel { color: #101e2d; background: #e0ecf9; box-shadow: inset 0 -2px #185b9d; }
+  #legend span.lab.sel i { border-radius: 50%; outline: 1px solid #233143; outline-offset: 1px; }
   #legend span.lab.sel i { filter: none; }
   #legend span.lab:hover i { filter: saturate(.65); }
   #legend span.lab:hover { color: #101e2d; }
@@ -225,12 +233,13 @@
   .pnav button { background: none; border: 1px solid #818c99; border-radius: var(--r-ctl);
                  color: #435064; font: inherit; font-size: 10px; line-height: 1;
                  padding: 3px 7px; cursor: pointer; }
-  #lineage .ptop .close { float: none; flex: 0 0 auto; line-height: 1; }
+  #lineage .ptop button { min-width: 28px; min-height: 28px; font-size: 16px; border: 0;
+                          background: none; line-height: 1; border-radius: var(--r-ctl); }
   .pnav button:hover:not(:disabled) { color: #101e2d; border-color: #425871; }
   .pnav button:disabled { color: #697584; cursor: default; }
-  #lineage .pkind { color: #505e70; font-size: 9px; letter-spacing: .12em;
+  #lineage .pkind { color: #505e70; font-size: 11px; letter-spacing: .08em;
                     text-transform: uppercase; line-height: 1; }
-  #lineage h2 { margin: 0 0 2px; font-size: 12px; color: #192736; font-weight: 600; }
+  #lineage h2 { margin: 0 0 2px; font-size: 15px; line-height: 1.35; color: #192736; font-weight: 600; }
   #lineage .meta { color: #505e70; margin-bottom: 8px; }
   #lineage .cov { color: #505e70; font-size: 12px; }
   #lineage a.doi { color: #185b9d; text-decoration: none; }
@@ -266,7 +275,10 @@
   #lineage li.trend.picked { color: #101e2d; background: #dfeaf5;
                              box-shadow: inset 3px 0 0 #185b9d; }
   #legend .hintline { color: #505e70; }
-  #lineage .counts { display: flex; gap: 10px; margin-bottom: 8px; }
+  #lineage .counts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 8px; font-size: 13px; }
+  #lineage .counts span { display: inline-flex; align-items: center; gap: 5px; }
+  #lineage .counts span::before { content: ""; width: 9px; height: 9px; background: #9e420a; }
+  #lineage .counts .up::before { background: #00695e; border-radius: 50%; }
   #lineage .counts b { font-variant-numeric: tabular-nums; }
   #lineage .up b { color: #00695e; }
   #lineage .down b { color: #9e420a; }
@@ -365,11 +377,11 @@
   /* box-sizing を指定しないと枠 2px 分だけ大きくなり(20→24px)、負マージンでの
      中心合わせが 2px ずれる。点のど真ん中に置きたいので border-box にする。 */
   #nodeCursor { position: fixed; display: none; box-sizing: border-box;
-                width: 20px; height: 20px; z-index: 3;
+                width: 20px; height: 20px; z-index: 2; background: #101e2d;
                 margin: -10px 0 0 -10px; border-radius: 50%; pointer-events: none;
-                border: 2px solid #101e2d; box-shadow: 0 0 0 1px #fff, 0 0 10px #1e35452b; }
+                border: 2px solid #101e2d; box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px #fff, 0 0 8px #1e35454d; }
   body.view-locked #nodeCursor { border-color: #e5b24a;
-                box-shadow: 0 0 0 1px #fff, 0 0 12px #d7a83c99; }
+                box-shadow: inset 0 0 0 3px #fff, 0 0 0 1px #101e2d, 0 0 0 3px #fff; }
 
   /* 帯(コミュニティ)の境界とラベル */
   #bands { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
@@ -418,6 +430,14 @@
      ただし右パネル(320px + 余白)と重なるので、その手前まで寄せる。
      パネルが地図の大半を覆う狭い画面では、従来どおり畳む。 */
   /* パネル実幅 = 320 + padding 24 + border 2 = 346px。余白込みで 372px 退避 */
+  @media (min-width: 701px) {
+    body:not(.has-selection) #toprow { right: 12px; }
+  }
+  @media (min-width: 701px) and (max-width: 990px) {
+    body.has-selection #toprow {
+      left: 12px; top: calc(22px + var(--chromeh)); }
+    #viewnav { width: 100%; }
+  }
   @media (max-width: 900px) {
     body.has-selection #bands { display: none; }
   }
@@ -428,7 +448,8 @@
   /* タッチ主体の端末では当たり判定を広げる(44px 目安) */
   @media (pointer: coarse) {
     input[type="checkbox"] { transform: scale(1.45); transform-origin: left center; }
-    #legend span { padding: 6px 2px; }
+    #legend button, #lineage .ptop button { min-height: 36px; }
+    #legend .unpin, #lineage .ptop button { min-width: 36px; }
     #fieldTree .fb, #fieldTree .fs, #lineage .person, #searchResults > button,
     #lineage li.trend, #lineage li[data-i] { padding-top: 8px; padding-bottom: 8px; }
     .seg button { padding: 8px 14px; }
@@ -437,14 +458,14 @@
 
   /* ---- モバイル: 地図を上に固定し、パネルは下に積んで縦スクロール ---- */
   @media (max-width: 700px) {
-    html, body { height: auto; overflow-x: hidden; overflow-y: auto; }
+    html, body { height: auto; overflow-x: clip; overflow-y: visible; }
     body { display: flex; flex-direction: column; min-height: 100dvh; }
     #canvas { position: sticky; top: 0; height: 52dvh; width: 100vw; z-index: 0; }
     /* パネルは通常フローで地図の下へ。スクロールすると地図の上に乗り上げる
        (ボトムシート的な読み方)。系譜パネルを先、コントロールを後に。 */
     #controls, #lineage {
       position: relative; top: auto; left: auto; right: auto;
-      width: auto; max-height: none; margin: 8px 8px 0; z-index: 2; order: 2;
+      width: auto; max-height: none; margin: 8px 8px 0; z-index: 3; order: 2;
     }
     #lineage { order: 1; }
     #controls.collapsed { width: auto; padding: 10px 12px; }
@@ -457,10 +478,13 @@
     /* パネルは地図に被らないので、選択中でも帯ラベルは出す・退避しない */
     body.has-selection #bands { display: block; }
     /* 縦積みでは上段を地図の下端にまとめて置く */
-    #toprow { position: absolute; top: calc(52dvh - 8px); left: 8px; right: 8px;
-              transform: translateY(-100%); z-index: 1; gap: 6px; }
-    #legend { max-width: calc(100vw - 16px); font-size: 10px; gap: 3px 8px; }
-    #viewnav { max-width: calc(100vw - 16px); min-height: 0; }
+    #toprow { position: relative; inset: auto; margin: 8px 8px 0; z-index: 3; gap: 6px; }
+    #legend { width: 100%; flex: auto; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 4px 8px; }
+    #legend span { flex: none; }
+    #viewnav { width: 100%; min-height: 0; padding: 6px 8px; gap: 5px; }
+    #viewnav #viewPrev, #viewnav .crumb-sep { display: none; }
+    #viewnav #navBack { flex: none; }
+    #lockHint { max-width: 85%; white-space: normal; }
     #lockHint { top: auto; bottom: 100%; margin: 0 0 6px; }
   }
 </style>
@@ -673,7 +697,7 @@
   <div class="ptop">
     <div class="pkind" id="selKind"></div>
     <button id="lineageToggle" aria-label="Collapse panel" title="Collapse panel">–</button>
-    <span class="close" id="lineageClose" role="button" aria-label="Close panel" tabindex="0">×</span>
+    <button class="close" id="lineageClose" aria-label="Close panel">×</button>
   </div>
   <h2 id="selTitle"></h2>
   </div>
@@ -690,6 +714,6 @@
 <div id="axis"></div>
 <div id="nodeCursor" aria-hidden="true"></div>
 
-<script type="module" src="/viewer/main.js?v=172"></script>
+<script type="module" src="/viewer/main.js?v=173"></script>
 </body>
 </html>

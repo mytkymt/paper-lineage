@@ -149,7 +149,6 @@ const EDGE_VS = `#version 300 es
   uniform float uThreshold;
   uniform float uAlpha;
   uniform float uSelActive;   // 0 = 選択なし
-  uniform float uOnlyLineage; // 1 = 系譜以外を描かない
   uniform float uColorMode;   // 0 = ラボ, 1 = venue(エッジは単色)
   uniform float uAttrOnly;    // 1 = ラボ線だけ描く
   uniform int uIsoMask;       // 0 = 絞り込みなし。bit i = スロット i の人にフォーカス中
@@ -158,7 +157,7 @@ const EDGE_VS = `#version 300 es
   void main() {
     bool inLineage = aState > 0.5;
     if (aWeight < uThreshold && !inLineage) { gl_Position = vec4(2.0); vColor = vec4(0.0); return; }
-    if (uSelActive > 0.5 && uOnlyLineage > 0.5 && !inLineage) { gl_Position = vec4(2.0); vColor = vec4(0.0); return; }
+    if (uSelActive > 0.5 && !inLineage) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); vColor = vec4(0.0); return; }
     bool isLab = aLab < 254.0;
     if (uAttrOnly > 0.5 && !isLab) { gl_Position = vec4(2.0); vColor = vec4(0.0); return; }
     int lab = int(aLab);
@@ -169,7 +168,7 @@ const EDGE_VS = `#version 300 es
     // venue モードではエッジに venue が定まらない(両端で違う)ので、色分けは点だけに
     // 任せて線はこの地のままにする。こうすると切り替えても線の明るさが変わらない。
     float a = uAlpha * (0.25 + 0.75 * aWeight) * 0.6;
-    vec3 c = vec3(0.72, 0.76, 0.80);
+    vec3 c = vec3(0.86, 0.89, 0.92);
     if (uColorMode < 0.5 && isLab) {
       c = aLab < 14.5 ? uLabColors[int(aLab)] : vec3(0.60, 0.65, 0.70);
       // ラボ線は全体の 4.7% しかなく、等 alpha だと他のエッジの海に埋もれて
@@ -178,11 +177,8 @@ const EDGE_VS = `#version 300 es
       a *= aLab < 14.5 ? (4.0 / 0.6) : 1.5;
     }
     if (uSelActive > 0.5) {
-      if (aState < 0.5) { a *= 0.12; }                       // 系譜外は沈める
-      else {
-        c = aState < 1.5 ? C_UP : C_DOWN;
-        a = max(a, 0.30) * 2.2;                              // 系譜は必ず見えるように
-      }
+      c = aState < 1.5 ? C_UP : C_DOWN;
+      a = max(a, 0.30) * 2.2;
     }
     vColor = vec4(c, a);
     gl_Position = vec4(toClip(aPos), 0.0, 1.0);
@@ -227,41 +223,49 @@ const NODE_VS = `#version 300 es
   ${LINEAGE_COLORS}
   uniform float uPointSize;
   uniform float uSelActive;
-  uniform float uOnlyLineage;
+  uniform float uPixelRatio;
   uniform float uFocusDim;    // 1 = 著者フォーカス中(他の選択なし)。背景の点をほぼ消す
   out vec3 vColor;
   out float vAlpha;
+  flat out float vSquare;
   void main() {
-    bool inLineage = aState > 0.5;
-    if (uSelActive > 0.5 && uOnlyLineage > 0.5 && !inLineage) { gl_Position = vec4(2.0); return; }
     gl_Position = vec4(toClip(aPos), 0.0, 1.0);
-    float size = uPointSize * (0.7 + 1.8 * aMag) * aBoost;
+    float base = uPointSize * (0.7 + 1.8 * aMag);
+    bool hasSelection = uSelActive > 0.5;
+    bool mine = aFocus > 0.5;
     vColor = aColor;
-    vAlpha = 0.85;
-    if (uFocusDim > 0.5 && aFocus < 0.5) vAlpha = 0.07;
-    if (uSelActive > 0.5) {
-      // 系譜・分野・検索の中でも、**選択中の著者の論文は本人の色のまま**にする。
-      // 上流/下流は位置(選択論文の左右)で読めるので、色を人に譲っても向きは失われない。
-      bool mine = aFocus > 0.5;
-      if (aState < 0.5) { vAlpha = 0.13; }
-      else if (aState < 1.5) { if (!mine) vColor = C_UP; size *= 1.5; }
-      else if (aState < 2.5) { if (!mine) vColor = C_DOWN; size *= 1.5; }
-      else if (aState < 3.5) { vColor = C_SELF; size *= 0.6; }   // 選択論文は小さく(扇の中心なので位置で分かる)
-      else if (aState < 4.5) { if (!mine) vColor = C_MATCH; size *= 1.35; }   // 検索ヒットは数が多いので控えめに
-      else { if (!mine) vColor = C_FIELD; size *= 1.35; }                      // 分野の所属
-      if (mine && aState > 0.5) size *= 1.25;   // 人の色は目立たせないと系譜の海に埋もれる
+    vAlpha = 0.78;
+    vSquare = 0.0;
+    float size = base * 0.70;
+    if (hasSelection && aState > 0.5) {
+      vAlpha = 1.0;
+      size = max(4.0 * uPixelRatio, base * 1.35);
+      if (aState < 1.5) { if (!mine) vColor = C_UP; }
+      else if (aState < 2.5) { if (!mine) vColor = C_DOWN; vSquare = 1.0; }
+      else if (aState < 3.5) { vColor = C_SELF; size = 10.0 * uPixelRatio; }
+      else if (aState < 4.5) { if (!mine) vColor = C_MATCH; }
+      else if (!mine) vColor = C_FIELD;
+      if (mine && (aState < 2.5 || aState > 3.5)) size = max(size, base * aBoost);
+    } else if (!hasSelection && mine) {
+      size = max(5.0 * uPixelRatio, base * aBoost);
+      vAlpha = 1.0;
+    } else if (hasSelection || uFocusDim > 0.5) {
+      // Keep the distribution visible without recreating a solid band in dense years.
+      size = clamp(base * 0.35, 1.0 * uPixelRatio, 2.0 * uPixelRatio);
+      vAlpha = 0.18;
     }
-    gl_PointSize = size;
+    gl_PointSize = max(1.0, size);
   }`;
 
 const NODE_FS = `#version 300 es
   precision highp float;
   in vec3 vColor;
   in float vAlpha;
+  flat in float vSquare;
   out vec4 outColor;
   void main() {
     vec2 d = gl_PointCoord - vec2(0.5);
-    if (dot(d, d) > 0.25) discard;
+    if (vSquare < 0.5 && dot(d, d) > 0.25) discard;
     outColor = vec4(vColor, vAlpha);
   }`;
 
@@ -632,11 +636,11 @@ async function main() {
   // 中央のままだと論文が集中する 2000 年代以降がパネルの下に潜って読めない。
   // パネルが地図に重ならない縦積みの画面幅では、寄せる必要がないので中央のまま。
   const HOME_YEAR = 2000;      // 左端に見えていてほしい年
-  const LINEAGE_W = 332;       // #lineage の幅 320 + 右余白 12
+  const LINEAGE_W = 382;       // 346px panel + 12px inset + 24px marker clearance
   function homeCam() {
     const W = window.innerWidth;
     const span = yearMax - yearMin;
-    if (W <= 900 || span <= 0) return { zx: 1, cx: 0.5 };   // 縦積みでは重ならない
+    if (W <= 700 || span <= 0) return { zx: 1, cx: 0.5 };   // 縦積みでは重ならない
     const sx = 1 - 2 * PAD;                       // 等倍(zx=1)での実効倍率
     // 最新年が系譜パネルの左端に来る位置。帯の名前は地図の左に置くので、
     // 右に名前ぶんの余白を取る必要はない。
@@ -689,10 +693,10 @@ async function main() {
     const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     resizeHdr(w, h);
+    if (revealPending) { revealPending = false; revealSelection(); }
     const { scale, offset } = scaleOffset();
     const selActive = lockedUniforms ? lockedUniforms.selActive
       : (selected >= 0 || searchActive || fieldSel || fieldPreview ? 1 : 0);
-    const onlyLineage = 0;   // 「Lineage only」UI は廃止(常に全体を薄く残す)
 
     // エッジ: 加算合成で「重なり量」を貯める。HDR バッファがあればそちらへ。
     gl.bindFramebuffer(gl.FRAMEBUFFER, hdrOk ? hdrFbo : null);
@@ -711,7 +715,6 @@ async function main() {
     gl.uniform1f(uni(edgeProg, 'uThreshold'), 0);   // Trunk スライダ廃止(常に all)
     gl.uniform1f(uni(edgeProg, 'uAlpha'), parseFloat(ui.alpha.value));
     gl.uniform1f(uni(edgeProg, 'uSelActive'), selActive);
-    gl.uniform1f(uni(edgeProg, 'uOnlyLineage'), onlyLineage);
     gl.uniform1f(uni(edgeProg, 'uColorMode'),
       ui.colorMode.value === 'venue' ? 1 : 0);
     gl.uniform1f(uni(edgeProg, 'uAttrOnly'), 0);    // Lineage lines only UI は廃止
@@ -744,7 +747,7 @@ async function main() {
     gl.uniform2fv(uni(nodeProg, 'uOffset'), offset);
     gl.uniform1f(uni(nodeProg, 'uPointSize'), parseFloat(ui.psize.value) * dpr);
     gl.uniform1f(uni(nodeProg, 'uSelActive'), selActive);
-    gl.uniform1f(uni(nodeProg, 'uOnlyLineage'), onlyLineage);
+    gl.uniform1f(uni(nodeProg, 'uPixelRatio'), dpr);
     gl.uniform1f(uni(nodeProg, 'uFocusDim'), lockedUniforms ? lockedUniforms.focusDim
       : (focused.length && !(selected >= 0 || searchActive || fieldSel || fieldPreview) ? 1 : 0));
     gl.bindVertexArray(nodeVao);
@@ -774,7 +777,7 @@ async function main() {
     const parts = [];
     for (let year = Math.ceil(yearMin / step) * step; year <= yearMax; year += step) {
       const px = (((year - xMin) / xSpan) * scale[0] + offset[0]) * canvas.clientWidth;
-      if (px < -20 || px > canvas.clientWidth + 20) continue;
+      if (px < 18 || px > canvas.clientWidth - 18) continue;
       parts.push(`<div style="left:${px.toFixed(1)}px">${year}</div>`);
     }
     axisEl.innerHTML = parts.join('');
@@ -1219,6 +1222,30 @@ async function main() {
   // 見ている論文の目印。ロック中は地図の色が固まっているので、これが無いと
   // どれを開いているのか分からない。GPU の状態には触らず DOM を重ねる。
   const cursorEl = document.getElementById('nodeCursor');
+  // Recheck only on selection or layout changes. Never fight manual pan/zoom.
+  let revealPending = false;
+  function revealSelection() {
+    if (selected < 0 || !canvas.clientWidth || !canvas.clientHeight) return;
+    const { scale, offset } = scaleOffset();
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const x = (np[selected * 2] * scale[0] + offset[0]) * w;
+    const y = (np[selected * 2 + 1] * scale[1] + offset[1]) * h;
+    const margin = 22;
+    const mobile = isMobile();
+    const panel = lineageEl.getBoundingClientRect();
+    const right = !mobile && panel.width ? panel.left : w;
+    const tx = Math.max(margin, Math.min(right - margin, x));
+    let top = 0;
+    if (!mobile) {
+      for (const id of ['controls', 'legend', 'viewnav']) {
+        const r = document.getElementById(id).getBoundingClientRect();
+        if (tx + margin > r.left && tx - margin < r.right) top = Math.max(top, r.bottom);
+      }
+    }
+    const ty = Math.min(h - 24 - margin, Math.max(top + margin, y));
+    cam.cx += (x - tx) / (w * scale[0]);
+    cam.cy += (y - ty) / (h * scale[1]);
+  }
   function drawNodeCursor() {
     if (selected < 0 || !canvas.clientWidth) { cursorEl.style.display = 'none'; return; }
     const { scale, offset } = scaleOffset();
@@ -1293,12 +1320,12 @@ async function main() {
     const cr = ctrl.getBoundingClientRect();
     const collapsed = ctrl.classList.contains('collapsed');
     const x = isMobile() || collapsed ? 8 : Math.round(cr.right) + 10;
-    const wide = Math.max(90, Math.min(250, W - x - 40));
+    const wide = Math.max(90, Math.min(isMobile() ? W * 0.39 : 250, W - x - 40));
     const lblPos = `left:${x}px;right:auto;max-width:${wide}px`;
     const subPos = `left:${x + 6}px;right:auto;max-width:${wide - 6}px`;
     // 上端の帯は凡例チップの行と重なるので、その下までずらす
     const lg = document.getElementById('legend').getBoundingClientRect();
-    const legendLow = lg.width && x < lg.right ? lg.bottom + 6 : 0;
+    const legendLow = !isMobile() && lg.width && x < lg.right && x + wide > lg.left ? lg.bottom + 6 : 0;
     const parts = [];
 
     for (const band of meta.bands) {
@@ -1465,11 +1492,11 @@ async function main() {
     const buckets = [[], [], [], [], []];
     for (let i = 0; i < n; i++) {
       const st = nodeState[i];
-      if (st === S_UP) buckets[1].push(i);
-      else if (st === S_DOWN) buckets[1].push(i);
+      if (st === S_SELF) buckets[4].push(i);
+      else if (nodeFocus[i] && st !== S_NONE) buckets[3].push(i);
+      else if (st === S_UP || st === S_DOWN) buckets[1].push(i);
       else if (st === S_MATCH || st === S_FIELD) buckets[2].push(i);
-      else if (st === S_SELF) buckets[3].push(i);
-      else if (nodeFocus[i]) buckets[0].push(i);
+      else if (nodeFocus[i] && !(selected >= 0 || fieldSel || searchActive || fieldPreview)) buckets[0].push(i);
     }
     const idx = new Uint32Array(buckets.reduce((t, b) => t + b.length, 0));
     let off = 0;
@@ -1490,8 +1517,7 @@ async function main() {
   let highlightedCluster = -1;
   let localRest = { papers: 0, clusters: 0 };   // 表示から漏れた分(必ず件数を出す)
 
-  // カメラには一切触らない(2026-07-30 決定)。クリックのたびに縮尺が変わると
-  // 「どこを見ていたか」が失われるため、ズーム/パンはユーザー操作専用。
+  // 選択時も縮尺は維持する。パネルや画面外に隠れる点だけを表示範囲に戻す。
   // ホバー中だけの絞り込み(クリックで確定する前の下見)。-1 = プレビューなし
   let previewSub = -1, previewCluster = -1;
 
@@ -1543,9 +1569,7 @@ async function main() {
   // 地図(52dvh)のすぐ下までスクロールして頭を見せる。
   function revealPanelOnMobile() {
     if (!isMobile() || lineageEl.style.display !== 'block') return;
-    const y = lineageEl.getBoundingClientRect().top + window.scrollY
-            - Math.round(window.innerHeight * 0.52);
-    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
 
 
@@ -1603,6 +1627,7 @@ async function main() {
   });
 
   function select(i) {
+    revealPending = i >= 0;
     selected = i;
     searchActive = false;
     fieldSel = null;
@@ -2540,7 +2565,7 @@ async function main() {
     schedule();   // 帯ラベルの左位置はパネルの右端に合わせているので引き直す
   });
 
-  window.addEventListener('resize', () => { layoutChrome(); schedule(); });
+  window.addEventListener('resize', () => { layoutChrome(); revealPending = true; schedule(); });
   document.addEventListener('visibilitychange', () => { schedule(); });
 
   // --- 最近傍探索(均等グリッド) ---
@@ -2696,7 +2721,9 @@ async function main() {
     }
     const chip = e.target.closest('span.lab');
     if (!chip) return;
-    toggleFocusSlot(parseInt(chip.dataset.slot, 10));
+    const slot = parseInt(chip.dataset.slot, 10);
+    toggleFocusSlot(slot);
+    legendEl.querySelector(`[data-slot="${slot}"] button`)?.focus({ preventScroll: true });
   });
   // ← → だけで渡り歩く。x は年なので「左 = より前、右 = より後」で意味が通り、
   // 上下方向に絞らないぶん行き止まりが出ない。候補は押した側の半平面すべてで、
@@ -2815,10 +2842,11 @@ async function main() {
         const lab = p.labId != null ? meta.labs[p.labId] : null;
         const sel = focused.includes(i) ? ' sel' : '';
         // 未選択でも「押したら何色になるか」は分かるように、彩度だけ CSS で落とす
-        return `<span class="lab${sel}" data-slot="${i}">` +
+        const name = escapeHtml(meta.authors[p.ai]);
+        return `<span class="lab${sel}" data-slot="${i}"><button type="button" aria-pressed="${!!sel}">` +
                `<i style="background:${LAB_HEX[i]}"></i>` +
-               `${escapeHtml(meta.authors[p.ai])}` +
-               `<em class="unpin" data-unpin="${i}" title="Unpin">×</em></span>`;
+               `${name}</button>` +
+               `<button class="unpin" data-unpin="${i}" aria-label="Unpin ${name}" title="Unpin">×</button></span>`;
       })
       .join('') +
       (pinCount() ? '' : '<span class="hintline">Search for a person to pin their color</span>');
