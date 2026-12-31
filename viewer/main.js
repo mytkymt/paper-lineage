@@ -650,8 +650,11 @@ async function main() {
     const sy = 1 - top - Math.max(PAD, 30 / height);
     return { zx: 1, cx, zy: clampZoom(sy / sx), cy: (0.5 - top) / Math.max(0.5 * sx, sy) };
   }
-  let home = homeCam();
-  Object.assign(cam, home);
+  // Remember the last automatic framing, including any small shift for the marker.
+  // A manual pan/zoom or a shared camera should survive a viewport change.
+  let autoFrame = homeCam();
+  const isAutoFrame = () => Object.keys(cam).every(k => Math.abs(cam[k] - autoFrame[k]) < 1e-6);
+  Object.assign(cam, autoFrame);
 
   function scaleOffset() {
     const sx = cam.zx * (1 - 2 * PAD);
@@ -693,7 +696,12 @@ async function main() {
     const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     resizeHdr(w, h);
-    if (revealPending) { revealPending = false; revealSelection(); }
+    if (revealPending) {
+      revealPending = false;
+      const automatic = isAutoFrame();
+      revealSelection();
+      if (automatic) autoFrame = { ...cam };
+    }
     const { scale, offset } = scaleOffset();
     const selActive = lockedUniforms ? lockedUniforms.selActive
       : (selected >= 0 || searchActive || fieldSel || fieldPreview ? 1 : 0);
@@ -2566,9 +2574,11 @@ async function main() {
 
   window.addEventListener('resize', () => {
     layoutChrome();
-    const wasHome = Object.keys(home).every(k => Math.abs(cam[k] - home[k]) < 1e-6);
-    home = homeCam();
-    if (wasHome) Object.assign(cam, home);
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
+    if (isAutoFrame()) {
+      autoFrame = homeCam();
+      Object.assign(cam, autoFrame);
+    }
     revealPending = true;
     schedule();
   });
