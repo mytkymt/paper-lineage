@@ -47,7 +47,7 @@ The All view is the preferred paper page for records with a unique DOI,
 title, authors and a cluster. Filtered searches and recommendation lists
 stay accessible to readers but are excluded from indexing.
 
-Each deploy runs the tests. After a main push or successful weekly update,
+The weekly update tests the rebuilt corpus before publishing. After a main push or successful weekly update,
 the discovery workflow verifies the production commit, both live corpus
 snapshots and the public IndexNow verification file. It submits changed URLs
 in batches and caches fingerprints after acceptance. The first run announces

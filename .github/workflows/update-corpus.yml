@@ -69,6 +69,10 @@ jobs:
             data/graph/author_orcid_oa.jsonl
           key: corpus-data-${{ github.run_id }}
 
+      - name: Validate field pages and citation exports before publishing
+        if: steps.update.outputs.rebuilt == 'true'
+        run: node --test tests/*.test.js
+
       - name: Publish
         if: steps.update.outputs.rebuilt == 'true'
         env:
