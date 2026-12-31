@@ -1,18 +1,61 @@
 {
   "rewrites": [
-    { "source": "/", "destination": "/viewer/index.html" }
+    {
+      "source": "/",
+      "destination": "/viewer/index.html"
+    },
+    {
+      "source": "/fields",
+      "destination": "/api/trails"
+    },
+    {
+      "source": "/fields/:scope",
+      "destination": "/api/trails?scope=:scope"
+    },
+    {
+      "source": "/fields/:scope/:field",
+      "destination": "/api/trails?scope=:scope&field=:field"
+    },
+    {
+      "source": "/papers",
+      "destination": "/api/trails"
+    },
+    {
+      "source": "/catalog.xml",
+      "destination": "/api/trails?sitemap=1"
+    }
   ],
   "redirects": [
-    { "source": "/viewer", "destination": "/", "permanent": true },
-    { "source": "/viewer/", "destination": "/", "permanent": true },
-    { "source": "/viewer/index.html", "destination": "/", "permanent": true }
+    {
+      "source": "/viewer",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/viewer/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/viewer/index.html",
+      "destination": "/",
+      "permanent": true
+    }
   ],
   "headers": [
     {
       "source": "/data/viz/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=3600" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/trails.js": {
+      "includeFiles": "data/{viz,viz-ext}/{meta.json,edges.bin}"
+    }
+  }
 }

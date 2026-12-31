@@ -15,6 +15,8 @@
 // 旧 URL 互換で残す(拡張版を指す。共有済みリンクを壊さない)。
 const _venuesParam = new URLSearchParams(location.search).get('venues');
 const EXT_MODE = _venuesParam !== 'core';
+const readerScope = EXT_MODE ? 'all' : 'core';
+document.getElementById('readerLink').href = '/fields/' + readerScope;
 const DATA = EXT_MODE ? '/data/viz-ext/' : '/data/viz/';
 
 const VENUE_COLORS = {
@@ -789,17 +791,7 @@ async function main() {
   // 「分野の所属」と「検索の一致」が同じ色にならないようにする。
   function paintFieldSet(kind, idx) {
     nodeState.fill(0); edgeState.fill(0);
-    if (kind === 'venue') {
-      for (let i = 0; i < n; i++) if (meta.nodes[i].v === idx) nodeState[i] = S_FIELD;
-    } else {
-      const o = kind === 'band' ? meta.bands[idx] : meta.subbands[idx];
-      if (o) {
-        for (let i = 0; i < n; i++) {
-          const y = np[i * 2 + 1];
-          if (y >= o.y0 && y < o.y1) nodeState[i] = S_FIELD;
-        }
-      }
-    }
+    for (const i of fieldMembers(kind, idx)) nodeState[i] = S_FIELD;
     uploadStates();
   }
 
@@ -836,17 +828,19 @@ async function main() {
   const fpStop = () => { clearTimeout(fpTimer); fpArmed = ''; clearFieldPreview(); };
 
   // --- Fields(帯 = 分野)ブラウザ ---
-  // 帯・サブ帯は y 区間なので、所属はノードの y 座標だけで決まる。
+  // Rounded y bounds can move papers across a boundary. Use the stored cluster assignment.
   let fieldSel = null;   // {kind: 'band'|'sub', idx}
   let fieldPanelMembers = null;   // 選択中分野のメンバー(被引用順)。ピン変更時の再描画に使う
   let fieldPanelHeader = null;    // 分野パネルの見出し。著者パネルから Esc で戻るとき復元する
   const fieldObj = () =>
     fieldSel && (fieldSel.kind === 'band' ? meta.bands[fieldSel.idx] : meta.subbands[fieldSel.idx]);
-  const fieldMembers = (o) => {
+  const fieldMembers = (kind, idx) => {
     const ids = [];
     for (let i = 0; i < n; i++) {
-      const y = np[i * 2 + 1];
-      if (y >= o.y0 && y < o.y1) ids.push(i);
+      const nd = meta.nodes[i];
+      const member = kind === 'venue' ? nd.v === idx
+        : kind === 'sub' ? nd.s === idx : meta.subbands[nd.s]?.band === idx;
+      if (member) ids.push(i);
     }
     return ids;
   };
@@ -1122,7 +1116,7 @@ async function main() {
             papers: members.length, years: members.length ? [ymin, ymax] : null, keywords: [] };
     } else {
       o = fieldObj();
-      members = fieldMembers(o);
+      members = fieldMembers(kind, idx);
     }
     nodeState.fill(0); edgeState.fill(0);
     for (const i of members) nodeState[i] = S_FIELD;
@@ -1133,13 +1127,17 @@ async function main() {
     // 右パネルを分野ビューにする
     setViewKind(kind === 'venue' ? 'Venue' : kind === 'band' ? 'Field' : 'Sub-field');
     const label = o.name || (o.keywords || []).slice(0, 4).join(' · ');
+    const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const reader = '/fields/' + readerScope + '/' + slug;
     const parent = kind === 'sub' ? meta.bands.find((b) => (b.subbands || []).includes(idx)) : null;
     document.getElementById('selTitle').textContent = label;
     navPush({ kind: 'field', key: `f${kind}:${idx}`, fk: kind, idx, label });
     document.getElementById('selMeta').innerHTML =
       `${o.papers.toLocaleString()} papers · ${o.years ? o.years[0] + '\u2013' + o.years[1] : ''}` +
       (parent ? ` · in ${escapeHtml(parent.name || 'band')}` : '') +
-      `<br><span class="cov">${escapeHtml((o.keywords || []).join(' \u00b7 '))}</span>`;
+      `<br><span class="cov">${escapeHtml((o.keywords || []).join(' \u00b7 '))}</span>` +
+      (kind === 'sub' ? `<br><a class="reader" target="_blank" rel="noopener" href="${reader}">All ${members.length.toLocaleString()} papers ↗</a> · ` +
+        `<a class="reader" target="_blank" rel="noopener" href="${reader}?format=json">Graph JSON ↗</a>` : '');
     const byCited = (a, b) => (meta.nodes[b].c || 0) - (meta.nodes[a].c || 0);
     fieldPanelHeader = { title: label, meta: document.getElementById('selMeta').innerHTML };
     fieldPanelMembers = members.sort(byCited);
@@ -2183,7 +2181,8 @@ async function main() {
       (citedTotal && !citersIn
         ? ' — the citations come from outside this map\u2019s venues'
         : '') +
-      `</span>`;
+      `</span>` +
+      (nd.d ? `<br><a class="reader" target="_blank" rel="noopener" href="/papers?scope=${readerScope}&amp;paper=${encodeURIComponent(nd.d)}">Direct citations &amp; related papers ↗</a>` : '');
 
     // 著者。最後がラストオーサー(= ラボの主宰)なので印を付ける。クリックで色を固定。
     const as = nd.a || [];

@@ -6,6 +6,7 @@
 <title>HCI Research Trails — a citation map of 60,000 HCI papers</title>
 <meta name="description" content="Interactive citation map of over 60,000 HCI papers from the 29 SIGCHI venues — CHI, UIST, CSCW, DIS, UbiComp and more, 1981–2026. Click a paper to trace its lineage.">
 <link rel="canonical" href="https://hci-research-trails.vercel.app/">
+<link rel="alternate" type="application/json" href="/fields/core?format=json" title="Core research fields">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
@@ -240,6 +241,7 @@
   #lineage button.mini:hover:not(:disabled) { color: #101e2d; border-color: #425871; }
   #lineage button.mini:disabled { color: #505e70; cursor: default; }
   #lineage .hintline { display: block; color: #505e70; font-size: 12px; margin-top: 3px; }
+  #lineage .reader { display: inline-block; margin-top: 5px; color: #125c9f; font-weight: 600; }
   #lineage .cov b { color: #303f52; }
   #selAuthors { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 12px; }
   #selAuthors .au { color: #435064; cursor: pointer; }
@@ -505,7 +507,8 @@
 <body>
 <canvas id="canvas" role="img" aria-label="Citation map. Search for a paper to explore its upstream and downstream citations."></canvas>
 <noscript>
-  <p style="padding:16px;max-width:640px">
+  <p style="position:fixed;inset:0;z-index:20;background:white;padding:24px;font-size:16px">
+    <a href="/fields/core">Browse papers and citations without JavaScript</a> · <a href="/fields/all">All venues</a> · <a href="/llms.txt">AI guide</a><br>
     <b>HCI Research Trails</b> draws a citation map of about 54,000 HCI papers from the 29 SIGCHI
     venues (CHI, UIST, CSCW, DIS, UbiComp and more), 1981–2026, using JavaScript and
     WebGL2. Enable both to explore the map, or read how it is built on
@@ -605,6 +608,8 @@
     <a href="https://github.com/mytkymt/paper-lineage" target="_blank" rel="noopener">GitHub ↗</a>
     <a href="https://github.com/mytkymt/paper-lineage/issues" target="_blank" rel="noopener">Feedback ↗</a>
     <a href="/docs/media/tutorial.mp4" id="tutorialLink"><svg class="ic" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5 L10 6 L2.5 10.5 Z" fill="currentColor" stroke="none"/></svg>Tutorial</a>
+    <a id="readerLink" href="/fields" target="_blank" rel="noopener">Paper index ↗</a>
+    <a href="/llms.txt" target="_blank" rel="noopener">AI guide ↗</a>
     <a href="#" id="shareLink" title="Share a link that reopens this exact view"><svg class="ic" viewBox="0 0 12 12" aria-hidden="true"><circle cx="9.2" cy="2.2" r="1.7"/><circle cx="2.8" cy="6" r="1.7"/><circle cx="9.2" cy="9.8" r="1.7"/><path d="M4.3 5.1 L7.7 3.1 M4.3 6.9 L7.7 8.9"/></svg>Share</a>
     <a href="https://github.com/mytkymt/paper-lineage/blob/main/docs/lineage.md" target="_blank" rel="noopener" title="How bands, lineage and local clusters are computed">How it works ↗</a>
   </div>
@@ -685,6 +690,6 @@
 <div id="axis"></div>
 <div id="nodeCursor" aria-hidden="true"></div>
 
-<script type="module" src="/viewer/main.js?v=171"></script>
+<script type="module" src="/viewer/main.js?v=172"></script>
 </body>
 </html>

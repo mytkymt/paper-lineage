@@ -10,6 +10,30 @@ Research areas appear as named horizontal bands; citations flow left to right.
 
 ![Overview](docs/media/overview.png)
 
+## Browse and export the citation graph
+
+[Core fields](https://hci-research-trails.vercel.app/fields/core) ·
+[All fields](https://hci-research-trails.vercel.app/fields/all) ·
+[AI access guide](https://hci-research-trails.vercel.app/llms.txt)
+
+The text reader works without JavaScript. Open a sub-field to browse every
+paper, newest first. Each paper links to its direct references, citing papers
+and a ranked list of papers that share references or are cited together.
+Inspect the intermediate papers to see why a result appeared. A link is a
+discovery aid. Verify claims in the original work.
+
+- [Playful Food Experiences](https://hci-research-trails.vercel.app/fields/core/playful-food-experiences)
+  offers all matching records and direct neighbor IDs with `?format=json`.
+  Add `&page=1` and follow `next` for chunks of 50. Use `?format=bib` for draft BibTeX.
+- [Search](https://hci-research-trails.vercel.app/papers?scope=core&q=food+fabrication)
+  includes papers without cluster assignments. The same `q` filter works within a sub-field.
+- [Paper JSON](https://hci-research-trails.vercel.app/papers?scope=core&paper=10.1145%2F3800645.3812893&format=json)
+  returns both directions. Follow `json` on each neighbor, or append `&format=json`
+  to `relatedUrl` for two-step evidence. Keep the same scope and snapshot.
+- The read-only Vercel function loads the deployed map files on first use.
+  A corpus update refreshes the reader and catalog with the next deployment.
+  Run `node --test tests/trails.test.js` to check both datasets and the reader routes.
+
 ## 1. Trace a paper's lineage
 
 ![A paper's lineage](docs/media/trail-paper.png)
@@ -119,8 +143,8 @@ once and committed; everything else is computed deterministically from citation 
 ## Running locally
 
 ```bash
-# Serve the repo root, then open /viewer/index.html
-python3 -m http.server 8137
+# Node.js 20+ with no dependencies. Open http://127.0.0.1:8137/
+node tools/serve.js
 ```
 
 The committed `data/viz/` is all the viewer needs. To rebuild from the public APIs
