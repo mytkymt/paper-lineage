@@ -88,6 +88,7 @@ test('IndexNow sends only changed live paths in bounded batches and checks accep
   await submit(Array.from({length:10001}, (_,i) => '/fields/' + i), key, async (url, args) => {
     assert.equal(url, 'https://api.indexnow.org/indexnow');
     const data = JSON.parse(args.body);
+    assert.equal(data.keyLocation, origin + '/' + key + '.txt');
     assert.ok(data.urlList.every(u => u.startsWith(origin + '/')));
     sizes.push(data.urlList.length);
     return { status: 202 };

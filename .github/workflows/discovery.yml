@@ -34,12 +34,12 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .cache/indexnow/state.json
-          key: discovery-v2-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: discovery-v2-
+          key: discovery-v3-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: discovery-v3-
       - name: Reconstruct the previous snapshot on cache miss
         shell: bash
         run: |
-          if [[ ! -f .cache/indexnow/state.json ]] && git cat-file -e HEAD^:tools/indexnow.js 2>/dev/null && git show HEAD^:.github/workflows/discovery.yml | grep -q "discovery-v2-"; then
+          if [[ ! -f .cache/indexnow/state.json ]] && git cat-file -e HEAD^:tools/indexnow.js 2>/dev/null && git show HEAD^:.github/workflows/discovery.yml | grep -q "discovery-v3-"; then
             mkdir -p .cache/indexnow/previous
             git archive HEAD^ viewer/index.html data/viz/{meta.json,edges.bin} data/viz-ext/{meta.json,edges.bin} | tar -x -C .cache/indexnow/previous
             (cd .cache/indexnow/previous && node -e 'process.stdout.write(JSON.stringify(require("../../../tools/indexnow").fingerprints()))') > .cache/indexnow/state.json
@@ -49,4 +49,4 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .cache/indexnow/state.json
-          key: discovery-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          key: discovery-v3-${{ github.run_id }}-${{ github.run_attempt }}

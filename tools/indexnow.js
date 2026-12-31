@@ -59,10 +59,13 @@ async function submit(paths, key, post) {
     const urlList = paths.slice(start, start + 10000).map(p => origin + p);
     const response = await post('https://api.indexnow.org/indexnow', {
       method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({ host, key, urlList }), signal: AbortSignal.timeout(30000)
+      body: JSON.stringify({ host, key, keyLocation: origin + '/' + key + '.txt', urlList }), signal: AbortSignal.timeout(30000)
     });
-    console.log('IndexNow HTTP %d for %d URLs', response.status, urlList.length);
-    if (![200,202].includes(response.status)) throw Error('IndexNow did not accept this batch');
+    if (post === fetch) console.log('IndexNow HTTP %d for %d URLs', response.status, urlList.length);
+    if (![200,202].includes(response.status)) {
+      const detail = response.text ? (await response.text()).replaceAll(key,'[redacted]').replace(/\s+/g,' ').slice(0,350) : '';
+      throw Error('IndexNow did not accept this batch. HTTP ' + response.status + ' ' + detail);
+    }
   }
 }
 
