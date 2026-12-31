@@ -629,18 +629,14 @@ async function main() {
   const PAD = 0.04;
   const clampZoom = (z) => Math.min(400, Math.max(0.5, z));
 
-  // 起動時の画角。倍率は等倍のまま(時間軸を伸ばすと帯の形が読みにくくなる)、
-  // 横位置だけずらして 2000 年が左端の少し内側に来るようにする。こうすると
-  // 最新年の右に帯の名前ぶんの余白ができ、名前は系譜パネルに接して並び、
-  // 年の軸は画面の一番下、縦は全帯がそのまま入る。
-  // 中央のままだと論文が集中する 2000 年代以降がパネルの下に潜って読めない。
-  // パネルが地図に重ならない縦積みの画面幅では、寄せる必要がないので中央のまま。
+  // Leave room for the top controls and side panel at the initial zoom.
+  const isMobile = () => window.innerWidth <= 990;
   const HOME_YEAR = 2000;      // 左端に見えていてほしい年
   const LINEAGE_W = 382;       // 346px panel + 12px inset + 24px marker clearance
   function homeCam() {
     const W = window.innerWidth;
     const span = yearMax - yearMin;
-    if (W <= 700 || span <= 0) return { zx: 1, cx: 0.5 };   // 縦積みでは重ならない
+    if (isMobile() || span <= 0) return { zx: 1, cx: 0.5, zy: 1, cy: 0.5 };   // 縦積みでは重ならない
     const sx = 1 - 2 * PAD;                       // 等倍(zx=1)での実効倍率
     // 最新年が系譜パネルの左端に来る位置。帯の名前は地図の左に置くので、
     // 右に名前ぶんの余白を取る必要はない。
@@ -649,9 +645,13 @@ async function main() {
     // ただし 2000 年を画面外に追い出してまでは寄せない
     const u0 = Math.max(0, Math.min(1, (HOME_YEAR - yearMin) / span));
     cx = Math.min(cx, u0 + 0.5 / sx);
-    return { zx: 1, cx };
+    const height = Math.max(1, canvas.clientHeight);
+    const top = Math.min(0.35, Math.max(PAD, 94 / height));
+    const sy = 1 - top - Math.max(PAD, 30 / height);
+    return { zx: 1, cx, zy: clampZoom(sy / sx), cy: (0.5 - top) / Math.max(0.5 * sx, sy) };
   }
-  Object.assign(cam, homeCam());
+  let home = homeCam();
+  Object.assign(cam, home);
 
   function scaleOffset() {
     const sx = cam.zx * (1 - 2 * PAD);
@@ -1320,7 +1320,7 @@ async function main() {
     const cr = ctrl.getBoundingClientRect();
     const collapsed = ctrl.classList.contains('collapsed');
     const x = isMobile() || collapsed ? 8 : Math.round(cr.right) + 10;
-    const wide = Math.max(90, Math.min(isMobile() ? W * 0.39 : 250, W - x - 40));
+    const wide = Math.max(90, Math.min(isMobile() ? Math.min(250, W * 0.39) : 250, W - x - 40));
     const lblPos = `left:${x}px;right:auto;max-width:${wide}px`;
     const subPos = `left:${x + 6}px;right:auto;max-width:${wide - 6}px`;
     // 上端の帯は凡例チップの行と重なるので、その下までずらす
@@ -1564,7 +1564,6 @@ async function main() {
   function cancelCamAnim() {
     if (camAnim) { cancelAnimationFrame(camAnim); camAnim = null; }
   }
-  const isMobile = () => window.innerWidth <= 700;
   // モバイルでは選択パネルが地図の下に出る。開いたことが分かるように、
   // 地図(52dvh)のすぐ下までスクロールして頭を見せる。
   function revealPanelOnMobile() {
@@ -2565,7 +2564,14 @@ async function main() {
     schedule();   // 帯ラベルの左位置はパネルの右端に合わせているので引き直す
   });
 
-  window.addEventListener('resize', () => { layoutChrome(); revealPending = true; schedule(); });
+  window.addEventListener('resize', () => {
+    layoutChrome();
+    const wasHome = Object.keys(home).every(k => Math.abs(cam[k] - home[k]) < 1e-6);
+    home = homeCam();
+    if (wasHome) Object.assign(cam, home);
+    revealPending = true;
+    schedule();
+  });
   document.addEventListener('visibilitychange', () => { schedule(); });
 
   // --- 最近傍探索(均等グリッド) ---

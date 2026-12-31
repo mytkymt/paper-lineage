@@ -426,20 +426,19 @@
                             height: 3px; display: flex; }
   #lineage li.trend .bar2 .u { background: #00695e; height: 100%; }
   #lineage li.trend .bar2 .d { background: #9e420a; height: 100%; }
-  /* パネルを開いている間も帯ラベルは残す(どの分野を見ているか分からなくなるため)。
-     ただし右パネル(320px + 余白)と重なるので、その手前まで寄せる。
-     パネルが地図の大半を覆う狭い画面では、従来どおり畳む。 */
-  /* パネル実幅 = 320 + padding 24 + border 2 = 346px。余白込みで 372px 退避 */
-  @media (min-width: 701px) {
+  /* Keep the controls in one row above the map. Extra pins scroll within the legend. */
+  @media (min-width: 991px) {
+    #toprow { flex-wrap: nowrap; }
     body:not(.has-selection) #toprow { right: 12px; }
+    #legend { max-height: var(--chromeh); flex: 1 1 0; }
+    #viewnav { flex: 0 0 min(55%, 440px); }
+    #crumbs { width: auto; }
   }
-  @media (min-width: 701px) and (max-width: 990px) {
-    body.has-selection #toprow {
-      left: 12px; top: calc(22px + var(--chromeh)); }
-    #viewnav { width: 100%; }
-  }
-  @media (max-width: 900px) {
-    body.has-selection #bands { display: none; }
+  @media (min-width: 991px) and (max-width: 1220px) {
+    body.has-selection #viewnav { flex-basis: min(100%, 268px); }
+    body.has-selection #viewnav #viewPrev, body.has-selection #viewnav .crumb-sep { display: none; }
+    body.has-selection #legend { min-width: 0; flex-wrap: nowrap; }
+    body.has-selection #legend span { flex: none; }
   }
 
   /* キーボード操作のフォーカスを見えるように */
@@ -457,7 +456,7 @@
   }
 
   /* ---- モバイル: 地図を上に固定し、パネルは下に積んで縦スクロール ---- */
-  @media (max-width: 700px) {
+  @media (max-width: 990px) {
     html, body { height: auto; overflow-x: clip; overflow-y: visible; }
     body { display: flex; flex-direction: column; min-height: 100dvh; }
     #canvas { position: sticky; top: 0; height: 52dvh; width: 100vw; z-index: 0; }
@@ -475,8 +474,6 @@
     #lineage .phd { position: static; margin: 0 0 4px; padding: 0; border: 0; background: none; }
     #bands { height: 52dvh; z-index: 1; }
     #axis { top: calc(52dvh - 22px); bottom: auto; z-index: 1; }
-    /* パネルは地図に被らないので、選択中でも帯ラベルは出す・退避しない */
-    body.has-selection #bands { display: block; }
     /* 縦積みでは上段を地図の下端にまとめて置く */
     #toprow { position: relative; inset: auto; margin: 8px 8px 0; z-index: 3; gap: 6px; }
     #legend { width: 100%; flex: auto; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 4px 8px; }
@@ -714,6 +711,6 @@
 <div id="axis"></div>
 <div id="nodeCursor" aria-hidden="true"></div>
 
-<script type="module" src="/viewer/main.js?v=173"></script>
+<script type="module" src="/viewer/main.js?v=174"></script>
 </body>
 </html>
