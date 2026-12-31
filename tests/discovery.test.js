@@ -55,6 +55,22 @@ test('canonical field and paper pages, filtered results, and crawlable paginatio
   assert.match(get(url + '&related=1').body, /noindex,follow/);
 });
 
+test('related papers display the works behind each match and retain IDs in JSON', () => {
+  const url = '/papers?scope=all&paper=10.1145%2F1294211.1294238&related=1';
+  const html = get(url).body;
+  const data = JSON.parse(get(url + '&format=json').body);
+  const first = data.papers[0];
+  const evidence = first.sharedReferences.concat(first.coCitedBy);
+  assert.ok(evidence.length);
+  const details = html.match(/<details>.*?<\/details>/s)[0];
+  const id = evidence[0];
+  const paper = corpus('all').papers[corpus('all').byId.get(id)];
+  assert.ok(details.includes(paper.year + ' · '));
+  assert.ok(details.includes('paper=' + encodeURIComponent(id)));
+  assert.ok(details.includes(paper.title.split(/[&<>"]/)[0]));
+  assert.doesNotMatch(html, /<summary>(0 |1 (shared references|papers citing both))/);
+});
+
 test('overview counts use only citations from members of this cluster', () => {
   const response = JSON.parse(get('/fields/core/playful-food-experiences?format=json').body);
   const { overview, papers } = response;
