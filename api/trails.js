@@ -73,7 +73,7 @@ function query(params) {
     const seed = record(i);
     const relatedUrl = seed.url + '&related=1';
     if (related) return { ...info, kind: 'related', title: 'Related papers', seed,
-      ranking: 'Descending count of shared references plus papers citing both. Ties prefer newer papers. Counts indicate overlap, not relevance.',
+      ranking: 'Papers are ranked by the number of references they share with this paper plus the number of studies that cite both. Newer papers appear first in a tie.',
       ...paginate(c.related(i), relatedUrl) };
     if (page) return bad('Direct links are returned together. Omit page.');
     const all = corpus('all');

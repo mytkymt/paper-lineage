@@ -16,6 +16,27 @@ function schema(html) {
   return JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);
 }
 
+test('the homepage identifies the website and reader pages use the same name', () => {
+  const home = fs.readFileSync('viewer/index.html', 'utf8');
+  const sites = schema(home)['@graph'].filter(node => node['@type'] === 'WebSite');
+  assert.equal(sites.length, 1);
+  const site = sites[0];
+  assert.equal(site.name, 'HCI Research Trails');
+  assert.equal(site.url, origin + '/');
+  assert.ok(home.includes('<link rel="canonical" href="' + site.url + '">'));
+  assert.ok(home.includes('<h1>' + site.name + '</h1>'));
+  const paper = get('/papers?scope=all&paper=10.1145%2F3491102.3501926').body;
+  assert.match(paper, /<title>Logic Bonbon: Exploring Food as Computational Artifact · HCI Research Trails<\/title>/);
+  assert.match(paper, /<meta name="description" content="Jialin Deng[^"]*CHI 2022/);
+  const citations = paper.match(/<section data-nosnippet>(.*?)<\/section>/s)[1];
+  assert.ok(citations.includes('id="references"') && citations.includes('id="cited-by"'));
+  assert.ok(schema(paper).mainEntity.citation.length);
+  for (const html of [paper, get('/fields/all').body, get('/fields/core/playful-food-experiences').body]) {
+    assert.equal(schema(html).isPartOf['@id'], site['@id']);
+    assert.ok(html.includes('<meta property="og:site_name" content="' + site.name + '">'));
+  }
+});
+
 test('canonical field and paper pages, filtered results, and crawlable pagination', () => {
   const path = '/fields/core/playful-food-experiences';
   const html = get(path).body;

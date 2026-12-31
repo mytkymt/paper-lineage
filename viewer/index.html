@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HCI Research Trails — HCI literature search and citation map</title>
-<meta name="description" content="Search human-computer interaction research from CHI, UIST, DIS and other venues. Browse HCI papers by field, follow citations and export bibliographies.">
+<title>HCI Research Trails | Interactive citation map</title>
+<meta name="description" content="Explore human–computer interaction research by topic, author or year. Follow citations between papers and find related work through shared references.">
 <link rel="canonical" href="https://hci-research-trails.vercel.app/">
 <link rel="alternate" type="application/json" href="/fields/core?format=json" title="Core research fields">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -12,8 +12,8 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="HCI Research Trails">
 <meta property="og:url" content="https://hci-research-trails.vercel.app/">
-<meta property="og:title" content="HCI Research Trails — HCI literature search and citation map">
-<meta property="og:description" content="About 63,000 papers from 36 HCI venues, 1975–2026, laid out so citations only ever flow left to right. Click any paper to trace its lineage upstream and downstream.">
+<meta property="og:title" content="HCI Research Trails | Interactive citation map">
+<meta property="og:description" content="Explore human–computer interaction research by topic, author or year. Follow citations between papers and find related work through shared references.">
 <meta property="og:image" content="https://hci-research-trails.vercel.app/docs/media/og-card.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -490,6 +490,14 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "WebSite",
+      "@id": "https://hci-research-trails.vercel.app/#website",
+      "name": "HCI Research Trails",
+      "url": "https://hci-research-trails.vercel.app/",
+      "inLanguage": "en",
+      "mainEntity": { "@id": "https://hci-research-trails.vercel.app/#app" }
+    },
+    {
       "@type": "WebApplication",
       "@id": "https://hci-research-trails.vercel.app/#app",
       "name": "HCI Research Trails",
@@ -513,9 +521,8 @@
       "@type": "Dataset",
       "@id": "https://hci-research-trails.vercel.app/#dataset",
       "name": "HCI citation lineage corpus",
-      "description": "A citation graph of about 54,000 papers from the 29 venues ACM SIGCHI sponsors (CHI, UIST, CSCW, DIS, IUI, TEI, UbiComp, MobileHCI, IDC, HRI, RecSys and more) published between 1981 and 2026, plus seven neighbouring venues through their citation links, with a time-monotone layout, citation communities and per-paper lineage. About 75% of references point outside these venues and are excluded.",
+      "description": "Publication records and citation links from 29 HCI venues and linked papers from seven additional venues, grouped by research area.",
       "url": "https://hci-research-trails.vercel.app/",
-      "temporalCoverage": "1981/2026",
       "keywords": ["human-computer interaction", "citation network", "bibliometrics", "science mapping", "research lineage", "CHI", "UIST", "CSCW"],
       "isBasedOn": ["https://www.semanticscholar.org/", "https://openalex.org/"],
       "creator": { "@id": "https://hci-research-trails.vercel.app/#app" },
@@ -529,7 +536,7 @@
 <canvas id="canvas" role="img" aria-label="Citation map. Search for a paper to explore its upstream and downstream citations."></canvas>
 <noscript>
   <p style="position:fixed;inset:0;z-index:20;background:white;padding:24px;font-size:16px">
-    <a href="/fields/core">Browse papers and citations without JavaScript</a> · <a href="/fields/all">All venues</a> · <a href="/llms.txt">AI guide</a><br>
+    <a href="/fields/core">Browse papers and citations without JavaScript</a> · <a href="/fields/all">All venues</a> · <a href="/llms.txt">Data access</a><br>
     <b>HCI Research Trails</b> indexes human-computer interaction papers from CHI, UIST, DIS and other venues.
     Explore research fields, compare references and export bibliographies in the text index.
     The interactive map uses JavaScript and WebGL2. Read how it is built on
@@ -630,7 +637,7 @@
     <a href="https://github.com/mytkymt/paper-lineage/issues" target="_blank" rel="noopener">Feedback ↗</a>
     <a href="/docs/media/tutorial.mp4" id="tutorialLink"><svg class="ic" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5 L10 6 L2.5 10.5 Z" fill="currentColor" stroke="none"/></svg>Tutorial</a>
     <a id="readerLink" href="/fields/core" target="_blank" rel="noopener">HCI papers by field ↗</a>
-    <a href="/llms.txt" target="_blank" rel="noopener">AI guide ↗</a>
+    <a href="/llms.txt" target="_blank" rel="noopener">Data access ↗</a>
     <a href="#" id="shareLink" title="Share a link that reopens this exact view"><svg class="ic" viewBox="0 0 12 12" aria-hidden="true"><circle cx="9.2" cy="2.2" r="1.7"/><circle cx="2.8" cy="6" r="1.7"/><circle cx="9.2" cy="9.8" r="1.7"/><path d="M4.3 5.1 L7.7 3.1 M4.3 6.9 L7.7 8.9"/></svg>Share</a>
     <a href="https://github.com/mytkymt/paper-lineage/blob/main/docs/lineage.md" target="_blank" rel="noopener" title="How bands, lineage and local clusters are computed">How it works ↗</a>
   </div>

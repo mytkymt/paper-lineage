@@ -1,125 +1,101 @@
-# How lineage is computed
+# How the citation map works
 
-What happens when you click a paper, in the order it happens. Everything below is
-deterministic — same corpus, same clicks, same result. Code:
-[`viewer/main.js`](../viewer/main.js) (interactive parts) and
-[`pipeline/src/paperlineage/`](../pipeline/src/paperlineage/) (precomputed parts).
+A paper’s **lineage** is the set of papers you can reach by following its
+references back in time or its citations forward in time. The
+[viewer](../viewer/main.js) traces these paths when you select a paper.
+The [data pipeline](../pipeline/src/paperlineage/) builds the graph and
+positions the papers in advance.
 
 ## The citation graph
 
-- **Corpus**: about 54,000 papers from the 29 venues ACM SIGCHI sponsors (1981–2026),
-  fetched from Semantic Scholar; references resolved via OpenAlex and joined by DOI. The
-  venue rule is stated in the README. The map ships with seven
-  related venues added on top of that core (about 63,500 papers, 1975–2026); the numbers
-  below describe the core build, and the extended one is the same pipeline with
-  `--extended`.
-- Companion tracks are dropped: ACM DOIs carry the volume they came from
-  (`10.1145/<volume>.<paper>`), so `probe_volumes.py` asks Crossref for each volume's
-  title once and records the Extended Abstracts / Adjunct / Companion ones in
-  `excluded_volumes.json`. The build reads that list and drops about 2,400 papers — posters,
-  late-breaking work, demos and workshop papers that are not the reviewed track.
-- Records that are containers rather than papers are dropped before anything else:
-  proceedings volumes, companion/adjunct volumes, Extended Abstracts volumes and
-  "Session details:" dividers (about 900 entries). A venue search returns these as
-  ordinary hits, and their citation counts are enormous — the 2017 CHI proceedings
-  record alone showed 2,217 — so leaving them in put meaningless bright dots on the
-  map. The test is the start of the title only; nothing is inferred from content.
-- Only citations with **both ends inside the corpus** are kept — roughly 450,000 edges.
-  About 75% of references point outside the corpus venues and are excluded; the UI
-  says so wherever this limits what you see.
-- Edges are forced into a **time-monotone DAG**: papers are totally ordered by
-  `(year, id)`, and any edge pointing backward or within the same position is
-  dropped (the build prints the drop counts; they stay well under 1%). This is
-  why citations only ever flow left → right, and why every traversal below
-  terminates.
+The pipeline matches Semantic Scholar records to OpenAlex references by DOI.
+It builds separate graphs for [Core 29 and All 36](data.md#venue-coverage).
 
-## Upstream / downstream (the click)
+1. Filter out proceedings volumes and session headings using the start of each
+   record’s title. For ACM publications, `probe_volumes.py` looks up volume
+   titles in Crossref and records companion, adjunct and extended abstract
+   volumes in `excluded_volumes.json`.
+2. Keep a citation when both papers belong to the collection. For each pair,
+   draw the edge from the cited paper to the citing paper.
+3. Order papers by year and then by record ID. Keep edges that move forward
+   in this order. This gives the map a directed acyclic graph and can omit
+   some citations between papers published in the same year.
 
-Selecting a paper runs two breadth-first searches from it:
+## Tracing citations
 
-- **Upstream** — follow incoming citation edges backwards: everything the paper
-  builds on, transitively.
-- **Downstream** — follow outgoing edges forwards: everything that later built
-  on it.
+The viewer runs two breadth-first searches from the selected paper.
+**Upstream** follows references to earlier papers. **Downstream** follows
+links to papers that cite the selected work.
 
-Both are bounded by the **Depth** slider (default 2 hops; "all" = unbounded —
-safe because the graph is acyclic). The union of the two sets plus the paper
-itself is the lineage; everything else dims.
+Set **Depth** to 1 to see direct links. The default depth of 2 also includes
+references of references and papers that cite the first group of citing
+papers. The **all** setting follows each direction as far as the graph allows.
+
+## Finding related papers
+
+Two papers can draw on the same studies even when neither cites the other.
+For each candidate, the [reader](../lib/corpus.js) adds the number of
+references the pair share to the number of papers that cite both. Each result
+lists the records that contributed to its score.
 
 ## Reading a year column
 
-Within one year, each venue sits at its own x, and papers from the same venue
-and year share that x exactly — they are not spread around it, so venues read as
-clean columns and the gap between years stays visible. The columns are evenly
-spaced in the order the venues usually happen (TEI, IUI, CHI, … UIST, CSCW,
-TOCHI). The spacing is even rather than proportional to the calendar because
-most HCI conferences fall between September and November, which would crowd them
-into an unreadable clump; what the axis carries is the order, not the date. The
-layout is identical in every year and fully deterministic.
+Each venue occupies a column within the year. Columns are evenly spaced in
+the usual order of the events. Papers from the same venue and year share a
+horizontal position.
 
-## Trend breakdown (side panel)
+## Research fields
 
-Every paper belongs to one of 137 **sub-fields** (164 in the extended build), precomputed by two-level
-Louvain community detection ([Blondel et al., 2008](https://doi.org/10.1088/1742-5468/2008/10/P10008))
-on the full citation graph (14 top-level bands, nested sub-bands; fixed seed —
-plain Louvain is order-sensitive, so node order and seeds are pinned to keep the
-partition reproducible). The panel counts how many lineage papers fall in
-each sub-field, split into upstream ← / downstream → (the arrows match the map,
-where time runs left to right), and draws the ratio bars
-from those counts. Clicking a row filters the lineage to that sub-field — in
-both directions at once.
+The map groups papers into fields and subfields using two levels of
+[Louvain community detection](https://doi.org/10.1088/1742-5468/2008/10/P10008).
+A fixed processing order and random seed make the partition reproducible.
+Papers without a field assignment remain searchable. The side panel shows
+how many upstream and downstream papers belong to each subfield. Select
+a row to highlight those papers.
 
-Between full clusterings the partition is held still. A routine update assigns each new
-paper — and each older paper whose references have only now been indexed — to the band,
-then the sub-field, that the majority of its citation neighbours belong to (ties go to
-the lower index, so the result does not depend on order). Louvain is re-run from scratch
-once the corpus has grown 15% past the size it had at the last clustering; names then
-carry over by membership overlap (Jaccard ≥ 0.30, one-to-one) rather than by keyword
-signature.
+Routine updates assign a new paper to the most common field among its
+citation neighbors, then to a subfield within that field. Ties go to the
+lower field index. The pipeline repeats this step for older papers when
+their references become available.
+
+When the collection grows by more than 15% since the previous full clustering,
+the pipeline recomputes the communities. The initial field labels were
+generated with a language model. Each new cluster can inherit a previous
+label through one-to-one matching by shared membership (Jaccard similarity
+of at least 0.30).
 
 ## Local clusters
 
-The global sub-fields describe the whole map; local clusters re-ask the question
-for one lineage only. Computed automatically on every selection:
+Local clusters group papers within a single lineage. The viewer removes
+edges touching the selected paper so that the remaining connections determine
+the groups. It runs Louvain on this smaller graph and displays up to eight
+clusters of at least three papers each. The panel reports how many papers
+fall outside the displayed groups.
 
-1. Take the subgraph induced by the lineage papers, **excluding edges that touch
-   the selected paper** (the hub connects to everything by construction and
-   would glue all clusters together).
-2. Run Louvain ([Blondel et al., 2008](https://doi.org/10.1088/1742-5468/2008/10/P10008))
-   on that subgraph (a single pass over the whole edge list to extract it — a few tens
-   of ms).
-3. Keep clusters with ≥ 3 papers, up to 8; anything dropped is reported as
-   "+N papers in M smaller clusters".
-4. Label each cluster with its top TF-IDF title terms
-   ([Spärck Jones, 1972](https://doi.org/10.1108/eb026526); IDF over the whole
-   corpus). Optional LLM naming replaces these labels using your own API key,
-   cached in your browser's localStorage.
+The labels use title terms ranked by [TF-IDF](https://doi.org/10.1108/eb026526),
+with document frequencies calculated across the collection. Optional label
+generation sends sample titles to Anthropic using a key supplied by the reader.
 
-## Lab threads
+## Author networks
 
-A citation is a **lab edge** when the same person is last author on both ends —
-the person cited work they themselves led. The panel reports the **depth** of that
-line (the longest chain of such citations, computed by dynamic programming over the
-DAG) rather than a raw link count: 58% of people who have any lab edge have a chain
-of just two papers, while a sustained line runs 10+ generations.
-When you pin people (up to 15), each edge is tested against the pinned set with a
-per-person bitmask; the Scope toggle switches between "any authorship" and
-"last-author only" for both points and lines. Focusing people narrows the map to
-that subset — the same bitmask goes to the shader, so any number of them can be
-lit at once. A focused person's papers keep their colour inside a lineage view as
-well, where direction is still readable from position. **Lines** (in Appearance) turns every
-citation line off, leaving the points as the only encoding — the lineage still
-reads as upstream to the left and downstream to the right.
+The map treats a citation as part of a lab thread when the two papers
+share a last author. The thread’s depth is the length of
+the longest chain of these links, computed by dynamic programming. Shared
+last authorship serves as a proxy for continuity across projects.
 
-## Edge brightness
+You can pin up to 15 authors. The authorship filter controls whether a
+highlight includes every paper by each person or only papers where they
+appear last.
 
-Edge weights are **search path counts** (SPC / main path analysis): how many
-source-to-sink paths in the DAG pass through each edge, computed by dynamic
-programming in log space. Main path analysis is due to
-[Hummon & Doreian (1989)](https://doi.org/10.1016/0378-8733(89)90017-8); the SPC
-weight is [Batagelj (2003)](https://arxiv.org/abs/cs/0309023). Bright routes are the field's main paths, not just
-high-degree nodes. Rendering accumulates all edges in an HDR buffer with log
-tone-mapping, so density differences stay visible without thinning the data.
+## Citation line weights
+
+The pipeline calculates the **search path count** for each edge by counting
+how many paths from a source to a sink pass through that edge. It uses
+dynamic programming in log space. The overview combines these weights
+with line density. Selecting a paper hides lines outside its lineage.
+
+For the underlying methods, see [Hummon and Doreian (1989)](https://doi.org/10.1016/0378-8733(89)90017-8)
+and [Batagelj (2003)](https://arxiv.org/abs/cs/0309023).
 
 ## References
 
