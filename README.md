@@ -32,7 +32,28 @@ discovery aid. Verify claims in the original work.
   to `relatedUrl` for two-step evidence. Keep the same scope and snapshot.
 - The read-only Vercel function loads the deployed map files on first use.
   A corpus update refreshes the reader and catalog with the next deployment.
-  Run `node --test tests/trails.test.js` to check both datasets and the reader routes.
+  Run `node --test tests/*.test.js` to check both datasets and the reader routes.
+
+### Discovery after a corpus update
+
+Sub-field overviews report counts by venue and publication year. They also
+list recurring title phrases and rank works by the number of cluster members
+that cite them directly. The two lists distinguish within-field citations
+from connections to other fields. These counts describe the selected corpus.
+The same data appear in `overview` on the first JSON page.
+
+The sitemap includes both field catalogs and eight partitions of paper URLs.
+The All view is the preferred paper page for records with a unique DOI,
+title, authors and a cluster. Filtered searches and recommendation lists
+stay accessible to readers but are excluded from indexing.
+
+Each deploy runs the tests. After a main push or successful weekly update,
+the discovery workflow verifies the production commit, both live corpus
+snapshots and the public IndexNow verification file. It submits changed URLs
+in batches and caches fingerprints after acceptance. The first run announces
+the home page and field guides. Existing paper URLs enter via the sitemap.
+A cache miss uses the parent commit. Run `node tools/indexnow.js` for a
+local dry run. An accepted notification does not guarantee search placement.
 
 ## 1. Trace a paper's lineage
 

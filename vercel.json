@@ -1,4 +1,5 @@
 {
+  "buildCommand": "node --test tests/*.test.js",
   "rewrites": [
     {
       "source": "/",

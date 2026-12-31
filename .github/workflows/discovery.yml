@@ -1,0 +1,52 @@
+name: Check discovery and notify IndexNow
+on:
+  push:
+    branches: [main]
+  # The updater pushes with GITHUB_TOKEN, which does not trigger another push workflow.
+  workflow_run:
+    workflows: ["Update corpus"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-search-index
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.js
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache/indexnow/state.json
+          key: discovery-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: discovery-v1-
+      - name: Reconstruct the previous snapshot on cache miss
+        shell: bash
+        run: |
+          if [[ ! -f .cache/indexnow/state.json ]] && git cat-file -e HEAD^:tools/indexnow.js 2>/dev/null; then
+            mkdir -p .cache/indexnow/previous
+            git archive HEAD^ viewer/index.html data/viz/{meta.json,edges.bin} data/viz-ext/{meta.json,edges.bin} | tar -x -C .cache/indexnow/previous
+            (cd .cache/indexnow/previous && node -e 'process.stdout.write(JSON.stringify(require("../../../tools/indexnow").fingerprints()))') > .cache/indexnow/state.json
+          fi
+      - name: Verify production and submit changed URLs
+        run: RELEASE_SHA="$(git rev-parse HEAD)" node tools/indexnow.js --submit
+      - uses: actions/cache/save@v4
+        with:
+          path: .cache/indexnow/state.json
+          key: discovery-v1-${{ github.run_id }}-${{ github.run_attempt }}

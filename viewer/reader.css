@@ -30,3 +30,12 @@ li::marker { color: #506884; font-variant-numeric: tabular-nums; }
 details { margin-top: .4rem; font-size: .92rem; }
 summary { cursor: pointer; color: #125c9f; }
 footer { margin-top: 3rem; border-top: 1px solid #ced8e3; padding: 1.5rem 0; }
+.overview { margin-bottom: 2rem; border-bottom: 1px solid #d9e0e8; }
+.overview h2 { margin-top: 1.6rem; }
+.overview p { margin: .55rem 0; }
+.ranked { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap: 0 1.6rem; }
+.ranked ol { margin: .65rem 0 1rem 1.65rem; }
+.ranked li { padding: .42rem 0; }
+.ranked small { display: block; font-variant-numeric: tabular-nums; }
+.overview h3 { margin-top: .8rem; }
+.overview p:last-child { margin-bottom: 1.35rem; }

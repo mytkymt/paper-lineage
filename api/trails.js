@@ -3,18 +3,23 @@
 const { corpus, scopes } = require('../lib/corpus');
 const { render, bibtex } = require('../lib/reader');
 
-const origin = 'https://hci-research-trails.vercel.app';
+const { origin, overview, paperPath, paperPaths, shards, indexable } = require('../lib/discovery');
 const limit = 50;
 const coverage = 'Direct links only within the selected time-ordered corpus. Some references, venues and recent citations are missing. Clusters are inferred. Verify metadata and claims at the source DOI.';
 
-function catalog() {
-  const paths = ['/', '/fields'];
-  for (const scope of scopes.keys()) {
-    paths.push('/fields/' + scope);
-    for (const f of corpus(scope).fields) paths.push('/fields/' + scope + '/' + f.slug);
+function catalog(part) {
+  const paths = [];
+  if (part !== undefined) {
+    paths.push(...paperPaths(corpus('all'), Number(part)));
+  } else {
+    paths.push('/');
+    for (const scope of scopes.keys()) {
+      paths.push('/fields/' + scope);
+      for (const f of corpus(scope).fields) paths.push('/fields/' + scope + '/' + f.slug);
+    }
   }
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    paths.map(p => '<url><loc>' + origin + p + '</loc></url>').join('\n') + '\n</urlset>\n';
+    paths.map(p => '<url><loc>' + origin + p.replaceAll('&', '&amp;') + '</loc></url>').join('\n') + '\n</urlset>\n';
 }
 
 function query(params) {
@@ -27,10 +32,10 @@ function query(params) {
   const c = corpus(scope);
   const prefix = '/fields/' + scope;
   const info = { scope, snapshot: c.snapshot, coverage };
-  const paperPath = id => '/papers?scope=' + scope + '&paper=' + encodeURIComponent(id);
+
   function record(i) {
     const p = c.papers[i];
-    const url = paperPath(p.id);
+    const url = paperPath(scope, p.id);
     return { ...p, url, json: url + '&format=json', fieldUrl: p.slug && prefix + '/' + p.slug,
       referenceCount: c.refs[i].length, citedByCount: c.citers[i].length };
   }
@@ -63,7 +68,7 @@ function query(params) {
     if (i === undefined) {
       const hits = c.byDoi.get(key);
       if (!hits) return bad('Paper not found in this corpus', 404);
-      return { ...info, kind: 'duplicates', title: 'Multiple records for this DOI', ...paginate(hits, paperPath(key)) };
+      return { ...info, kind: 'duplicates', title: 'Multiple records for this DOI', ...paginate(hits, paperPath(scope, key)) };
     }
     const seed = record(i);
     const relatedUrl = seed.url + '&related=1';
@@ -71,7 +76,10 @@ function query(params) {
       ranking: 'Descending count of shared references plus papers citing both. Ties prefer newer papers. Counts indicate overlap, not relevance.',
       ...paginate(c.related(i), relatedUrl) };
     if (page) return bad('Direct links are returned together. Omit page.');
-    return { ...info, kind: 'paper', title: seed.title, url: seed.url, seed, relatedUrl,
+    const all = corpus('all');
+    const preferred = all.papers[all.byId.get(seed.id)];
+    const canonical = preferred && indexable(preferred) ? paperPath('all', seed.id) : null;
+    return { ...info, kind: 'paper', title: seed.title, url: seed.url, seed, relatedUrl, canonical,
       map: '/?' + new URLSearchParams({ venues: scope, paper: seed.id === seed.doi ? seed.doi : 'i' + i }),
       references: c.refs[i].map(record), citedBy: c.citers[i].map(record) };
   }
@@ -88,6 +96,7 @@ function query(params) {
       url += (sub ? '?' : '&') + 'q=' + encodeURIComponent(q.trim());
     }
     return { ...info, kind: sub ? 'field' : 'search', title: sub?.name || 'Search results',
+      overview: sub && !q.trim() && (!page || page === '1') && format !== 'bib' ? overview(c, si) : undefined,
       field: sub, query: q.trim(), map: sub && '/?' + new URLSearchParams({ venues: scope, sub: sub.name }),
       ...paginate(list, url, !!sub) };
   }
@@ -114,10 +123,17 @@ function handler(req, res) {
   }
   const p = req.query;
   if (Object.values(p).some(v => typeof v !== 'string') ||
-      Object.keys(p).some(k => !['scope','field','paper','q','related','page','format','sitemap'].includes(k)))
+      Object.keys(p).some(k => !['scope','field','paper','q','related','page','format','sitemap','part','release'].includes(k)))
     return send(400, 'application/json', JSON.stringify({ error: 'Unknown or repeated parameter' }));
-  if (p.sitemap === '1') return send(200, 'application/xml', catalog());
+  if (p.release === '1') {
+    res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+    return send(200, 'application/json', JSON.stringify({ commit: process.env.VERCEL_GIT_COMMIT_SHA || null }));
+  }
+  if (p.part !== undefined && (p.sitemap !== '1' || !/^\d$/.test(p.part) || Number(p.part) >= shards))
+    return send(404, 'text/plain', 'Unknown sitemap part');
+  if (p.sitemap === '1') return send(200, 'application/xml', catalog(p.part));
   const data = query(p);
+  if (p.format && p.format !== 'html') res.setHeader('X-Robots-Tag', 'noindex');
   if (data.error || p.format === 'json') return send(data.status || 200, 'application/json', JSON.stringify(data));
   if (p.format === 'bib') {
     res.setHeader('Content-Disposition', 'attachment; filename="trails-' + data.scope + '.bib"');

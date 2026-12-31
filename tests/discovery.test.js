@@ -1,0 +1,98 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { corpus } = require('../lib/corpus');
+const { origin, indexable, shards } = require('../lib/discovery');
+const { changed, submit, checkRelease } = require('../tools/indexnow');
+const serve = require('../tools/serve');
+
+function get(url) {
+  let result;
+  serve({ url, method: 'GET' }, { setHeader() {}, end(body) { result = { status: this.statusCode, body }; } });
+  return result;
+}
+function schema(html) {
+  return JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);
+}
+
+test('canonical field and paper pages, filtered results, and crawlable pagination', () => {
+  const path = '/fields/core/playful-food-experiences';
+  const html = get(path).body;
+  assert.ok(html.includes('rel="canonical" href="' + origin + path + '"'));
+  assert.equal(schema(html)['@type'], 'CollectionPage');
+  assert.match(html, /human-food interaction/i);
+  const next = get(path + '?page=2').body;
+  assert.equal(schema(next).mainEntity.itemListElement[0].position, 51);
+  assert.match(next, /rel="canonical" href="[^"]+\?page=2"/);
+  assert.match(get(path + '?q=food').body, /noindex,follow/);
+  const url = '/papers?scope=core&paper=10.1145%2F3800645.3812893';
+  const article = get(url).body;
+  assert.match(article, /rel="canonical" href="[^"]+scope=all&amp;paper=/);
+  assert.equal(schema(article).mainEntity['@type'], 'ScholarlyArticle');
+  assert.equal(schema(article).mainEntity.citation.length, JSON.parse(get(url+'&format=json').body).references.filter(indexable).length);
+  assert.match(get(url + '&related=1').body, /noindex,follow/);
+});
+
+test('overview counts use only citations from members of this cluster', () => {
+  const response = JSON.parse(get('/fields/core/playful-food-experiences?format=json').body);
+  const { overview, papers } = response;
+  assert.equal(overview.years.reduce((n,x) => n + x.count, 0), papers.length);
+  assert.equal(overview.venues.reduce((n,x) => n + x.count, 0), papers.length);
+  for (const group of ['within','outside']) {
+    assert.ok(overview[group].length);
+    for (const ref of overview[group]) {
+      assert.equal(papers.filter(p => p.referenceIds.includes(ref.doi)).length, ref.count);
+      assert.equal(ref.field === response.title, group === 'within');
+    }
+  }
+  for (const f of overview.linkedFields) assert.equal(get(f.url).status, 200);
+});
+
+test('sitemap contains every eligible paper exactly once, with absolute canonical URLs', () => {
+  const root = fs.readFileSync('sitemap.xml', 'utf8');
+  const locs = xml => [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1].replaceAll('&amp;', '&'));
+  const paths = locs(root);
+  assert.equal(paths.length, shards + 1);
+  const seen = new Set();
+  for (const url of paths) {
+    assert.ok(url.startsWith(origin + '/'));
+    const response = get(url.slice(origin.length));
+    assert.equal(response.status, 200);
+    assert.ok(Buffer.byteLength(response.body) < 4_500_000);
+    assert.doesNotMatch(response.body, /&(?!amp;)/);
+    const urls = locs(response.body);
+    assert.ok(urls.length && urls.length <= 50000);
+    for (const link of urls) {
+      assert.ok(link.startsWith(origin + '/'));
+      assert.ok(!seen.has(link));
+      seen.add(link);
+    }
+    const page = get(urls.at(-1).slice(origin.length));
+    assert.equal(page.status, 200);
+    assert.equal(schema(page.body).url, urls.at(-1));
+  }
+  assert.equal([...seen].filter(x => x.includes('/papers?')).length, corpus('all').papers.filter(indexable).length);
+  assert.equal(get('/catalog.xml?part=8').status, 404);
+});
+
+test('IndexNow sends only changed live paths in bounded batches and checks acceptance', async () => {
+  const key = 'a'.repeat(32);
+  const current = { '/': 'same', '/fields/core': 'update', '/papers?scope=all&paper=1': 'new' };
+  const previous = { '/': 'same', '/fields/core': 'old', '/removed': 'gone' };
+  assert.deepEqual(changed(null, current), ['/', '/fields/core']);
+  assert.deepEqual(changed(previous, current), ['/fields/core','/papers?scope=all&paper=1']);
+  assert.deepEqual(changed(current, current), []);
+  await checkRelease('release', async () => ({ ok: true, json: async () => ({ commit: 'release' }) }));
+  const sizes = [];
+  await submit(Array.from({length:10001}, (_,i) => '/fields/' + i), key, async (url, args) => {
+    assert.equal(url, 'https://api.indexnow.org/indexnow');
+    const data = JSON.parse(args.body);
+    assert.ok(data.urlList.every(u => u.startsWith(origin + '/')));
+    sizes.push(data.urlList.length);
+    return { status: 202 };
+  });
+  assert.deepEqual(sizes, [10000,1]);
+  await assert.rejects(submit(['//example.com'], key, () => {}), /Unexpected host/);
+  await assert.rejects(submit(['/'], key, async () => ({status:429})), /did not accept/);
+});
